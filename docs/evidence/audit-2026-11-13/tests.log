@@ -1,5 +1,5 @@
-warning: /Users/dima/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
-warning: /Users/dima/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: $HOME/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: $HOME/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
 Building for debugging...
 [0/20] Write sources
 [1/20] /private/tmp/creative-math-build/arm64-apple-macosx/debug/CreativeMathPackageTests.derived/runner.swift

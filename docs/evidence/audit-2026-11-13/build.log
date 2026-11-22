@@ -1,5 +1,5 @@
-Another instance of SwiftPM (PID: 43387) is already running using '/private/tmp/creative-math-build', waiting until that process has finished execution...warning: /Users/dima/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
-warning: /Users/dima/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+Another instance of SwiftPM (PID: 43387) is already running using '/private/tmp/creative-math-build', waiting until that process has finished execution...warning: $HOME/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: $HOME/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
 [0/1] Planning build
 Building for production...
 [0/3] Write swift-version--1AB21518FC5DEDBE.txt

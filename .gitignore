@@ -4,3 +4,4 @@ DerivedData/
 *.xcuserstate
 xcuserdata/
 .DS_Store
+graphify-out/.graphify_build_state.json
