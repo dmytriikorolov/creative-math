@@ -1,4 +1,14 @@
-# PR validation — 2026-11-15
+# Current handoff — 2026-12-01
+
+Main at `4d692af` includes M3.2 stabilization ([PR #1](https://github.com/dmytriikorolov/creative-math/pull/1)), the Library workspace ([PR #2](https://github.com/dmytriikorolov/creative-math/pull/2)), Optimization ([PR #3](https://github.com/dmytriikorolov/creative-math/pull/3)), and Vector Fields ([PR #4](https://github.com/dmytriikorolov/creative-math/pull/4)). The entries below describe earlier revisions and their checks.
+
+User acceptance is recorded for M0–M2. M3.1 and M3.2 still need review of the actual animation. The [M3.2 stabilization record](evidence/m3-2-stabilization/README.md) includes sampled desktop observations of follow and presentation switching. Exact compact sizing, rounded-return grid inspection, full Xcode UI checks and sustained device timing remain pending.
+
+The M3.2 follow-up aligns rounded return-edge placement validation with the solver's launch boundary. See [the regression and verification record](evidence/m3-2-launch-validation/README.md).
+
+---
+
+# Historical PR validation — 2026-11-15
 
 Working in isolated clone `/private/tmp/creative-math-pr-finish`; original main preserved. PR #2 integrated current main. Reproduced prior Metal failure with device access: 97 passed, one failed, zero skips. Corrected the test camera: elevated view can see the far throat through the opening; level camera checks both visible near marker and fully occluded far marker. No renderer changes. Fresh Library check: all 98 tests passed, zero skips; release build and strict signature passed. Evidence: `docs/evidence/pr-finish-library/`.
 
@@ -6,11 +16,9 @@ Optimization and Vector Fields remain pending integration and fresh checks. Desk
 
 ---
 
-# Project handoff
+# Historical project handoff
 
-Last updated: 2026-11-13. Read this first; then consult task-relevant source and linked
-evidence rather than rescanning the project. Required project/skill reads in AGENTS.md
-still apply. Update after meaningful work with changes, verification, issues and next step.
+Updated 2026-11-13. The records below capture the state and evidence from that date.
 
 ## Integration — 2026-11-13
 

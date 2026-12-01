@@ -2,8 +2,9 @@
 
 Native macOS creative mathematics workstation. Swift 6, SwiftUI, Metal; macOS 14+.
 The product name is provisional. **M0, M1 and M2 are accepted and complete** per user
-confirmation on 2026-11-02. M3.1 Torus Geodesics is implemented with local animation review pending. Active work is
-**M3.2 — Wormhole Geodesics**, also awaiting user review. Unmerged UX-01, M4.1 and M3.3 work is tracked in [autonomous progress](docs/AUTONOMOUS_PROGRESS.md); the two new planar feature PRs remain draft pending actual UI verification.
+confirmation on 2026-11-02. M3.1 Torus Geodesics and M3.2 Wormhole Geodesics are implemented
+and await user approval of their animations. The Library, Optimization Lab and Vector Fields
+are on `main` and have outstanding desktop review. [Project status](docs/PROJECT_STATUS.md)
 
 ## Development audit and workflow
 
@@ -166,7 +167,7 @@ another active ball follows it immediately. Reduce Motion skips the animated ret
 history remains bounded. The original funnel's induced metric determines motion;
 these are spatial geodesics, not gravitational attraction or lensing.
 
-[Full M3 capabilities and current status](docs/M3_STATUS.md).
+[M3 capabilities reference](docs/M3_STATUS.md) · [M3.2 stabilization and desktop evidence](docs/evidence/m3-2-stabilization/README.md)
 Neither M3.1 nor M3.2 is marked accepted.
 
 ## Shared workspace controls
@@ -237,9 +238,8 @@ been measured in this restricted session. Use longer runs for sustained thermal 
   plus Lorenz presets/controls/camera and screenshot attachments; Xcode required.
 - `docs`: product vision, architecture, design system, roadmap and [M0 verification record](docs/evidence/m0.md).
 
-Historical M1/M2 evidence is retained; the user has now accepted both milestones. M3.1
-requires actual animation review before acceptance. Save/load, timeline, export and
-formula editing are outside the current milestone.
+The M1/M2 evidence records the work leading to user acceptance. Actual animation review
+remains pending for M3.1 and M3.2. Save/load, timeline, export and formula editing remain deferred.
 
 The historical [gallery refinement review](docs/evidence/m0-refinement.md) records the responsive
 layout, native control changes and agent-session validation limits before user acceptance.
