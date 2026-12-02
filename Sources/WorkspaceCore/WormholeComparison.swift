@@ -13,8 +13,12 @@ public struct WormholeBeam: Equatable, Sendable {
         starts = (0..<13).map { SIMD2(-18,Double($0-6)*0.8) }
     }
     public var isValid: Bool {
-        geometry.isValid && (1...17).contains(starts.count) && heading.isFinite && abs(heading) <= .pi &&
-        starts.allSatisfy { $0.x.isFinite && $0.y.isFinite && abs($0.x) <= 32 && abs($0.y) <= 32 && simd_length($0) > geometry.throatRadius+0.25 }
+        let upperX = geometry.funnel?.roundedReturnEdge == true ? RoundedWormhole(geometry: geometry).launchLimitX : Double.infinity
+        return geometry.isValid && (1...17).contains(starts.count) && heading.isFinite && abs(heading) <= .pi &&
+        starts.allSatisfy { start in
+            start.x.isFinite && start.y.isFinite && abs(start.x) <= 32 && abs(start.y) <= 32 &&
+            simd_length(start) > geometry.throatRadius+0.25 && start.x < upperX
+        }
     }
     public func launch(_ index: Int) throws -> WormholeConfiguration {
         guard isValid, starts.indices.contains(index) else { throw WormholeError.invalidConfiguration("Place 1–17 balls outside the throat (within ±32), with a finite common heading.") }
@@ -34,7 +38,7 @@ public struct WormholeBeam: Equatable, Sendable {
         guard (1...17).contains(count), startX.isFinite, center.isFinite, width.isFinite, (0...24).contains(width) else { throw WormholeError.invalidStep }
         let proposed = (0..<count).map { SIMD2(startX,center+(count == 1 ? 0 : (Double($0)/Double(count-1)-0.5)*width)) }
         var draft = self; draft.starts = proposed
-        guard draft.isValid else { throw WormholeError.invalidConfiguration("Starting row must stay outside the throat and within ±32.") }
+        guard draft.isValid else { throw WormholeError.invalidConfiguration("Keep the row outside the throat, within ±32, and more than 0.25 units before any rounded +X edge.") }
         self = draft
     }
 }
@@ -58,9 +62,6 @@ public struct WormholeLaunchSettings: Equatable, Sendable {
         var result = original
         result.starts[index] += SIMD2(signed(1),signed(2))*(variation*0.6)
         result.heading = max(-.pi,min(.pi,original.heading+signed(3)*variation*0.04))
-        // A valid user start near the throat must not become invalid through jitter.
-        if original.geometry.funnel?.roundedReturnEdge == true,
-           result.starts[index].x >= original.geometry.funnel!.fieldHalfExtent-0.25 { return original }
         return result.isValid ? result : original
     }
 }

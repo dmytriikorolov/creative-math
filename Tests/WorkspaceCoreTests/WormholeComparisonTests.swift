@@ -68,6 +68,34 @@ import Testing
     #expect(simulation.tracks.allSatisfy { $0.solver.steps == 1 })
 }
 
+@Test func roundedRowRequiresClearanceFromPositiveReturnEdge() throws {
+    var beam = WormholeBeam()
+    beam.geometry.funnel?.fieldHalfExtent = 16
+    beam.geometry.funnel?.roundedReturnEdge = true
+    let boundary = 16.0-0.25
+
+    try beam.arrange(count: 1,startX: boundary.nextDown,center: 0,width: 0)
+    _ = try RoundedWormholeSolver(beam: beam,index: 0)
+    let accepted = beam
+    var launches = WormholeLaunchSettings()
+    launches.variation = 1
+    // At seed 42, generation 1 shifts X toward the edge and generation 0 shifts it away.
+    #expect(launches.beam(accepted,index: 0,generation: 1) == accepted)
+    #expect(launches.beam(accepted,index: 0,generation: 0).starts[0].x < accepted.starts[0].x)
+    for x in [boundary,16] {
+        #expect(throws: WormholeError.self) {
+            try beam.arrange(count: 1,startX: x,center: 0,width: 0)
+        }
+        #expect(beam == accepted)
+    }
+
+    beam.starts[0].x = boundary
+    #expect(!beam.isValid)
+    beam.geometry.funnel?.roundedReturnEdge = false
+    try beam.arrange(count: 1,startX: boundary,center: 0,width: 0)
+    _ = try WormholeSolver(configuration: beam.launch(0))
+}
+
 @Test func changingOneStartingPointChangesTheOutcomeWithoutChangingHeading() throws {
     var beam = WormholeBeam()
     let central = try beam.launch(6)

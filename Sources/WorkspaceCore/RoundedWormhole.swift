@@ -7,6 +7,7 @@ public struct RoundedWormhole: Sendable {
     public let geometry: EllisWormhole
     public init(geometry: EllisWormhole) { self.geometry = geometry }
     public var edge: Double { geometry.funnel?.fieldHalfExtent ?? 36 }
+    var launchLimitX: Double { edge-0.25 }
     public var depth: Double { geometry.funnel?.depth ?? 7 }
     public var width: Double { min(edge*0.65,geometry.axialScale*acosh(edge/geometry.throatRadius)) }
 
@@ -84,7 +85,7 @@ public struct RoundedWormholeSolver: Sendable {
         guard beam.isValid, beam.starts.indices.contains(index) else { throw WormholeError.invalidConfiguration("Invalid starting positions.") }
         surface = RoundedWormhole(geometry: beam.geometry)
         let start = beam.starts[index]
-        guard start.x < surface.edge-0.25 else { throw WormholeError.invalidConfiguration("Place starts before the rounded +X edge.") }
+        guard start.x < surface.launchLimitX else { throw WormholeError.invalidConfiguration("Place starts before the rounded +X edge.") }
         position = surface.position(x: start.x,z: start.y,upper: true)
         let d = surface.differential(at: position)
         guard d.gradient.y > 1e-8 else { throw WormholeError.invalidConfiguration("Place starts on the upper sheet, outside the throat and return edge.") }
@@ -168,7 +169,7 @@ public struct RoundedWormholeComparison: Sendable {
     private let launches: WormholeLaunchSettings
     private var clock = FixedStepClock()
     public init(beam: WormholeBeam,trailLength: Int,launches: WormholeLaunchSettings = WormholeLaunchSettings()) throws {
-        guard beam.isValid, launches.isValid else { throw WormholeError.invalidConfiguration("Invalid launch variation.") }
+        guard beam.isValid, launches.isValid else { throw WormholeError.invalidConfiguration("Invalid funnel, starting positions or launch variation.") }
         self.beam = beam; self.trailLength = trailLength; self.launches = launches
         stream = WormholeLaunchStream(count: beam.starts.count,continuous: launches.continuous,startTogether: launches.startTogether)
         tracks = try beam.starts.indices.map { try RoundedWormholeTrack(beam: beam,index: $0,trailLength: trailLength) }
