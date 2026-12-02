@@ -96,6 +96,28 @@ import Testing
     _ = try WormholeSolver(configuration: beam.launch(0))
 }
 
+@Test(arguments: [false, true])
+func staggeredRoundedLaunchFallsBackAtReturnEdge(roundedReturnEdge: Bool) throws {
+    var beam = WormholeBeam()
+    beam.geometry.funnel?.fieldHalfExtent = 16
+    beam.geometry.funnel?.roundedReturnEdge = roundedReturnEdge
+    try beam.arrange(count: 1,startX: 15.74,center: 0,width: 0)
+    let start = try RoundedWormholeSolver(beam: beam,index: 0).position
+
+    var launches = WormholeLaunchSettings()
+    launches.continuous = true
+    launches.startTogether = false
+    launches.variation = 1
+    // Seed 42 moves the first staggered launch toward +X, past the clearance limit.
+    var comparison = try RoundedWormholeComparison(beam: beam,trailLength: 256,launches: launches)
+    #expect(!comparison.isVisible(0))
+    try comparison.step()
+    #expect(comparison.isVisible(0))
+    #expect(comparison.stream.generations == [1])
+    #expect(comparison.tracks[0].solver.steps == 1)
+    #expect(comparison.tracks[0].trail.point(oldestIndex: 0) == SIMD4(SIMD3<Float>(start),0))
+}
+
 @Test func changingOneStartingPointChangesTheOutcomeWithoutChangingHeading() throws {
     var beam = WormholeBeam()
     let central = try beam.launch(6)
@@ -220,6 +242,31 @@ import Testing
     for _ in 0..<120 { try track.advance(elapsed: 1.0/60,paused: false,rate: 8) }
     #expect(track.trail.count == 256)
     #expect(abs(track.solver.surface.differential(at: track.presentationPosition).value) < 1e-9)
+}
+
+@Test func roundedSolverRetainsStateAfterRejectedStep() throws {
+    var beam = WormholeBeam()
+    beam.geometry.funnel?.fieldHalfExtent = 16
+    beam.geometry.funnel?.referenceRadius = 1e30
+    beam.geometry.funnel?.roundedReturnEdge = true
+    beam.starts = [SIMD2(15.749999,0)]
+    var solver = try RoundedWormholeSolver(beam: beam,index: 0)
+    var reference = solver
+
+    // The tight bend rejects the largest allowed step but accepts the default timestep.
+    do {
+        try solver.advance(dt: 0.1)
+        Issue.record("Expected the rounded solver to reject the coarse step")
+    } catch WormholeError.unstableIntegration {}
+    #expect(solver.position == reference.position)
+    #expect(solver.velocity == reference.velocity)
+    #expect(solver.steps == reference.steps)
+
+    try solver.advance()
+    try reference.advance()
+    #expect(solver.position == reference.position)
+    #expect(solver.velocity == reference.velocity)
+    #expect(solver.steps == 1)
 }
 
 @Test func roundedDefaultBeamRemainsStableAcrossReturnPasses() throws {

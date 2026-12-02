@@ -1,0 +1,32 @@
+Baseline test excerpts
+◇ Test ellisRendererModesReuseGeometryAndDrawActualTrajectories() started.
+◇ Test staggeredRoundedLaunchFallsBackAtReturnEdge(roundedReturnEdge:) started.
+◇ Test roundedSolverRetainsStateAfterRejectedStep() started.
+✘ Test ellisRendererModesReuseGeometryAndDrawActualTrajectories() recorded an issue at WormholeRenderingTests.swift:41:5: Expectation failed: try image(material: material) == shaded
+◇ Test case passing 1 argument roundedReturnEdge → false to staggeredRoundedLaunchFallsBackAtReturnEdge(roundedReturnEdge:) started.
+✘ Test staggeredRoundedLaunchFallsBackAtReturnEdge(roundedReturnEdge:) recorded an issue with 1 argument roundedReturnEdge → false at WormholeComparisonTests.swift:99:2: Caught error: .invalidConfiguration("Place starts before the rounded +X edge.")
+✘ Test roundedSolverRetainsStateAfterRejectedStep() recorded an issue at WormholeComparisonTests.swift:261:5: Expectation failed: (solver.position → SIMD3<Double>(15.844803448246648, -6.732198137513952, 0.0)) == (reference.position → SIMD3<Double>(15.749999, -6.703781441710918, 0.0))
+✘ Test roundedSolverRetainsStateAfterRejectedStep() recorded an issue at WormholeComparisonTests.swift:262:5: Expectation failed: (solver.velocity → SIMD3<Double>(0.8859317006183683, -0.4360139900468736, 0.0)) == (reference.velocity → SIMD3<Double>(0.9847591303540789, -0.1739237050671309, 0.0))
+✘ Test roundedSolverRetainsStateAfterRejectedStep() recorded an issue at WormholeComparisonTests.swift:247:2: Caught error: .unstableIntegration
+◇ Test case passing 1 argument roundedReturnEdge → true to staggeredRoundedLaunchFallsBackAtReturnEdge(roundedReturnEdge:) started.
+✘ Test staggeredRoundedLaunchFallsBackAtReturnEdge(roundedReturnEdge:) with 2 test cases failed after 1.692 seconds with 1 issue.
+✘ Test roundedSolverRetainsStateAfterRejectedStep() failed after 1.692 seconds with 3 issues.
+✘ Test ellisRendererModesReuseGeometryAndDrawActualTrajectories() failed after 1.697 seconds with 1 issue.
+✘ Test run with 110 tests in 0 suites failed after 19.407 seconds with 5 issues.
+
+Final test excerpts
+◇ Test ellisRendererModesReuseGeometryAndDrawActualTrajectories() started.
+◇ Test roundedSolverRetainsStateAfterRejectedStep() started.
+◇ Test staggeredRoundedLaunchFallsBackAtReturnEdge(roundedReturnEdge:) started.
+◇ Test case passing 1 argument roundedReturnEdge → false to staggeredRoundedLaunchFallsBackAtReturnEdge(roundedReturnEdge:) started.
+◇ Test case passing 1 argument roundedReturnEdge → true to staggeredRoundedLaunchFallsBackAtReturnEdge(roundedReturnEdge:) started.
+✔ Test roundedSolverRetainsStateAfterRejectedStep() passed after 2.824 seconds.
+✔ Test staggeredRoundedLaunchFallsBackAtReturnEdge(roundedReturnEdge:) with 2 test cases passed after 2.824 seconds.
+✔ Test ellisRendererModesReuseGeometryAndDrawActualTrajectories() passed after 2.883 seconds.
+✔ Test run with 110 tests in 0 suites passed after 21.022 seconds.
+
+Final verifier summary
+tests: PASS
+build: PASS
+signature: PASS
+VISUAL QA: NOT RUN by this script. Inspect the live app and record screenshots separately.

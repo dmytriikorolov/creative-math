@@ -51,7 +51,7 @@ public struct WormholeLaunchSettings: Equatable, Sendable {
     public var seed: UInt64 = 42
     public init() {}
     public var isValid: Bool { variation.isFinite && (0...1).contains(variation) }
-    func beam(_ original: WormholeBeam,index: Int,generation: UInt64) -> WormholeBeam {
+    func beam(_ original: WormholeBeam,index: Int,generation: UInt64,roundedLaunchLimit: Double = .infinity) -> WormholeBeam {
         func signed(_ salt: UInt64) -> Double {
             var value = seed &+ UInt64(index) &* 0x9E3779B97F4A7C15 &+ generation &* 0xBF58476D1CE4E5B9 &+ salt
             value = (value ^ (value >> 30)) &* 0xBF58476D1CE4E5B9
@@ -62,7 +62,7 @@ public struct WormholeLaunchSettings: Equatable, Sendable {
         var result = original
         result.starts[index] += SIMD2(signed(1),signed(2))*(variation*0.6)
         result.heading = max(-.pi,min(.pi,original.heading+signed(3)*variation*0.04))
-        return result.isValid ? result : original
+        return result.isValid && result.starts[index].x < roundedLaunchLimit ? result : original
     }
 }
 

@@ -1,3 +1,11 @@
+# M3.2 rounded-return stability — 2026-12-02
+
+Integrated the Codex launch-clearance change at `33c49d1`. Rounded comparison playback now falls back to the original launch when seeded jitter crosses the return-edge clearance. A rejected RK4 step retains the last accepted state and trail.
+
+Fresh device-enabled verification passed all 110 Swift Testing tests, release packaging and strict signature checks. A baseline Ellis image-equality failure passed on the final run. Full Xcode UI tests, native visual review and user animation approval remain pending. [Verification record](evidence/rounded-step-20261202/README.md).
+
+---
+
 # Current handoff — 2026-12-01
 
 Main at `4d692af` includes M3.2 stabilization ([PR #1](https://github.com/dmytriikorolov/creative-math/pull/1)), the Library workspace ([PR #2](https://github.com/dmytriikorolov/creative-math/pull/2)), Optimization ([PR #3](https://github.com/dmytriikorolov/creative-math/pull/3)), and Vector Fields ([PR #4](https://github.com/dmytriikorolov/creative-math/pull/4)). The entries below describe earlier revisions and their checks.

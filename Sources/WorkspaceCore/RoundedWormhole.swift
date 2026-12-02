@@ -111,13 +111,16 @@ public struct RoundedWormholeSolver: Sendable {
         let d = surface.acceleration(position: pd,velocity: vd)
         let positionSum: SIMD3<Double> = (v+vb*2)+(vc*2+vd)
         let velocitySum: SIMD3<Double> = (a+b*2)+(c*2+d)
-        position += positionSum*(dt/6)
-        velocity += velocitySum*(dt/6)
-        guard (0..<3).allSatisfy({ position[$0].isFinite && velocity[$0].isFinite }),
-              simd_length(position) < 1e6, abs(energyDrift) < 0.01, surfaceError < 0.01, tangentError < 0.01 else {
+        var candidate = self
+        candidate.position += positionSum*(dt/6)
+        candidate.velocity += velocitySum*(dt/6)
+        guard (0..<3).allSatisfy({ candidate.position[$0].isFinite && candidate.velocity[$0].isFinite }),
+              simd_length(candidate.position) < 1e6, abs(candidate.energyDrift) < 0.01,
+              candidate.surfaceError < 0.01, candidate.tangentError < 0.01 else {
             throw WormholeError.unstableIntegration
         }
-        steps += 1
+        candidate.steps += 1
+        self = candidate
     }
 }
 
@@ -155,7 +158,10 @@ public struct RoundedWormholeTrack: Sendable {
     private mutating func integrate(_ count: Int) throws {
         for _ in 0..<count {
             guard !hasDisappeared else { break }
-            previousPosition = solver.position; try solver.advance(); trail.append(solver.position)
+            let start = solver.position
+            try solver.advance()
+            previousPosition = start
+            trail.append(solver.position)
             hasDisappeared = solver.surface.geometry.funnel?.shouldDisappear(at: solver.position) ?? false
         }
     }
@@ -190,7 +196,8 @@ public struct RoundedWormholeComparison: Sendable {
     private mutating func integrate(_ count: Int) throws {
         for _ in 0..<count {
             if let index = stream.advance(retired: tracks.map(\.hasDisappeared)) {
-                let varied = launches.beam(beam,index: index,generation: stream.generations[index])
+                let varied = launches.beam(beam,index: index,generation: stream.generations[index],
+                                           roundedLaunchLimit: tracks[index].solver.surface.launchLimitX)
                 tracks[index] = try RoundedWormholeTrack(beam: varied,index: index,trailLength: trailLength)
             }
             for index in tracks.indices where stream.active[index] { try tracks[index].step() }
