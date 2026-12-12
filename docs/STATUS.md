@@ -1,3 +1,11 @@
+# Optimization Lab — 2026-12-12
+
+Branch `feature/optimization-expressions` from `4d692af`. Added custom two-variable objectives, domain-aware contour cells, transactional edits and selected-step diagnostics for all three existing methods. [Classroom walkthrough](../README.md#optimization-lab) · [Verification and Mac checklist](evidence/optimization-expressions/README.md).
+
+Linux Swift 6.0.3 passed 11 Optimization tests with a temporary simd substitute and one session logic smoke test without Observation. Repository check blocked at xcode-select, native core build blocked by Apple simd. SwiftUI syntax parsed. **VISUAL QA NOT RUN**. Mac build, signing, Metal, Xcode tests and desktop verification remain open.
+
+---
+
 # PR validation — 2026-11-15
 
 Working in isolated clone `/private/tmp/creative-math-pr-finish`; original main preserved. PR #2 integrated current main. Reproduced prior Metal failure with device access: 97 passed, one failed, zero skips. Corrected the test camera: elevated view can see the far throat through the opening; level camera checks both visible near marker and fully occluded far marker. No renderer changes. Fresh Library check: all 98 tests passed, zero skips; release build and strict signature passed. Evidence: `docs/evidence/pr-finish-library/`.

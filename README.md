@@ -47,6 +47,53 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild \
   CODE_SIGNING_ALLOWED=NO build test
 ```
 
+## Optimization Lab
+
+Choose **Optimization Lab → Objective → Custom**. Enter the right-hand side of
+f(x,y), type X and Y (−5 to 5), then choose **Apply function and start**.
+Clicking the plot also applies the draft at the clicked point. The title and
+formula above the canvas show what is active. Invalid submissions pause playback
+and preserve the previous plot and trace. Changing method or settings restarts
+from the applied start.
+
+| Try | Start | What to inspect |
+| --- | --- | --- |
+| `(x^2+4*y^2)/2` | (2, −2) | Safeguarded Newton with initial step 1 reaches (0, 0) in one step. |
+| `(1-x)^2+100*(y-x^2)^2` | (−1.2, 1) | Follow the curved valley toward (1, 1) with Newton and step 1. |
+| `(x^2-1)^2+y^2` | (0.1, 1) | Inspect the first Newton shift in the negative-curvature region. |
+| `log(x)+y^2` | (0.25, 1) | Gradient descent with step 0.1 rejects x ≤ 0 and accepts 0.05. This function is unbounded below. |
+| `x-log(x)+(y-1)^2` | (0.5, −1) | Compare with a bounded problem whose minimum is (1, 1). |
+
+Use **Run/Pause** (Space), **Step** (⌘]) and **Restart** (⌘R). The inspector
+stepper and slider pause playback and select a recorded point. The white ring
+marks that point and orange marks the latest iterate. Record zero is the start.
+Run and Step continue from the latest point. For an accepted move, add α × d
+to the previous coordinates. Armijo requires f(new) ≤ f(old) + 0.0001 α ∇f·d.
+Each unsafe trial or insufficient decrease halves α. Momentum includes the
+learning rate in d and starts with α = 1. A small gradient alone cannot
+guarantee a global minimum.
+
+### Expression syntax
+
+Use lowercase `x`, `y`, `pi`, `e`, decimal or scientific numbers (`.5`, `1e-3`),
+parentheses, and one-argument `sin`, `cos` (radians), `exp`, `log` (natural) and
+`sqrt`. Write multiplication explicitly as `2*x`. Powers associate right
+(`2^3^2 = 512`) and bind above unary signs (`-x^2 = -(x^2)`, `2^-2 = 0.25`).
+Then come `*` and `/`, followed by `+` and `-`, left to right within each pair.
+Use up to 512 ASCII bytes and 32 nesting/tree levels.
+
+Log arguments must be positive, square roots nonnegative and divisors nonzero.
+Negative bases require constant integer exponents. Variable exponents use
+`exp(exponent*log(base))` on positive bases. Zero to a nonpositive power is
+undefined. Solvers require finite values and two derivatives throughout the
+evaluation, including at the start. A square root or fractional power at a
+variable zero boundary can be plotted but cannot start a run there.
+
+The custom plot samples [−3, 3]² on a 64 × 64 cell grid. Blank cells include
+undefined samples and cells where conservative bounds cannot establish a safe
+domain. Narrow features may be missed. The plot clips paths at its edges and
+reports selected points outside the view. The search itself is unconstrained.
+
 ## Lorenz workspace
 
 - Select **Classic**, **Filament** or **Sculpture** in the gallery, then Open. Previews use the

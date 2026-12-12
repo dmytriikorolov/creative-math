@@ -11,6 +11,7 @@ public struct ObjectiveSample: Sendable {
     public var isFinite: Bool {
         value.isFinite && (0..<2).allSatisfy { gradient[$0].isFinite && hessian[$0].x.isFinite && hessian[$0].y.isFinite }
     }
+    public var gradientNorm: Double { hypot(gradient.x,gradient.y) }
     public var minimumCurvature: Double {
         let a = hessian[0].x, b = hessian[0].y, d = hessian[1].y
         return (a+d)/2-hypot((a-d)/2,b)
@@ -20,6 +21,11 @@ public struct ObjectiveSample: Sendable {
 /// Numerical consumers share one objective definition with plotting and diagnostics.
 public protocol Objective2D: Sendable {
     func sample(at point: SIMD2<Double>) -> ObjectiveSample
+    func isDefined(from lower: SIMD2<Double>, to upper: SIMD2<Double>) -> Bool
+}
+
+public extension Objective2D {
+    func isDefined(from lower: SIMD2<Double>, to upper: SIMD2<Double>) -> Bool { true }
 }
 
 public enum ObjectivePreset: String, CaseIterable, Identifiable, Objective2D {
@@ -88,6 +94,20 @@ public struct OptimizationRecord: Sendable {
     public let stepSize: Double
     public let iteration: Int
     public let hessianShift: Double
+    /// Actual trial displacement is multiplier × direction. Momentum already
+    /// includes the configured learning rate in its proposed displacement.
+    public let decision: StepDecision?
+}
+
+public struct StepDecision: Sendable {
+    public let direction: SIMD2<Double>
+    public let initialMultiplier: Double
+    public let multiplier: Double
+    public let armijoBound: Double
+    public let insufficientDecrease: Int
+    public let invalidTrials: Int
+    public let momentumRestarted: Bool
+    public let newtonFallback: Bool
 }
 public enum OptimizationError: Error { case invalidConfiguration }
 
@@ -103,11 +123,11 @@ public struct OptimizationRun<Model: Objective2D>: Sendable {
     public var canStep: Bool { status == .ready || status == .running }
     public init(objective: Model,start: SIMD2<Double>,settings: OptimizationSettings = OptimizationSettings()) throws {
         let sample = objective.sample(at: start)
-        guard settings.isValid, (0..<2).allSatisfy({ start[$0].isFinite && abs(start[$0]) <= 1e6 }), sample.isFinite else {
+        guard settings.isValid, (0..<2).allSatisfy({ start[$0].isFinite && abs(start[$0]) <= 1e6 }), sample.isFinite, sample.gradientNorm.isFinite else {
             throw OptimizationError.invalidConfiguration
         }
         self.objective = objective; self.settings = settings
-        records = [OptimizationRecord(point: start,value: sample.value,gradientNorm: simd_length(sample.gradient),stepSize: 0,iteration: 0,hessianShift: 0)]
+        records = [OptimizationRecord(point: start,value: sample.value,gradientNorm: sample.gradientNorm,stepSize: 0,iteration: 0,hessianShift: 0,decision: nil)]
     }
     public mutating func step() {
         guard canStep else { return }
@@ -118,10 +138,14 @@ public struct OptimizationRun<Model: Objective2D>: Sendable {
         }
         guard old.iteration < settings.maximumIterations else { status = .iterationLimit; return }
         var direction = -sample.gradient, shift = 0.0
+        var restarted = false, fallback = false
         if settings.method == .momentum {
             // Heavy-ball displacement, restarted if it ceases to be a descent direction.
             direction = settings.momentum*velocity-settings.stepSize*sample.gradient
-            if dot(direction,sample.gradient) >= 0 { direction = -settings.stepSize*sample.gradient }
+            if dot(direction,sample.gradient) >= 0 {
+                restarted = true
+                direction = -settings.stepSize*sample.gradient
+            }
         } else if settings.method == .newton {
             // Shift the Hessian to positive definiteness before solving the 2×2 system.
             shift = max(0,1e-4-sample.minimumCurvature)
@@ -129,31 +153,40 @@ public struct OptimizationRun<Model: Objective2D>: Sendable {
             let determinant = a*d-b*b
             if determinant.isFinite && determinant > 1e-15 {
                 direction = SIMD2(-d*sample.gradient.x+b*sample.gradient.y,b*sample.gradient.x-a*sample.gradient.y)/determinant
-            }
+            } else { fallback = true }
         }
         if settings.method == .newton && (!(0..<2).allSatisfy({ direction[$0].isFinite }) || dot(direction,sample.gradient) >= 0) {
+            fallback = true
             direction = -sample.gradient
         }
         var alpha = settings.method == .momentum ? 1 : settings.stepSize
+        let initial = alpha
+        var invalid = 0, insufficient = 0
         let slope = dot(sample.gradient,direction)
         guard slope.isFinite, slope < 0 else { status = .numericalLimit; return }
         for _ in 0..<48 {
             let point = old.point+alpha*direction
             if (0..<2).allSatisfy({ point[$0].isFinite && abs(point[$0]) <= 1e6 }) {
                 let next = objective.sample(at: point)
-                if next.isFinite && next.value <= sample.value+1e-4*alpha*slope {
+                let bound = sample.value+1e-4*alpha*slope
+                let safe = next.isFinite && next.gradientNorm.isFinite
+                if safe && next.value <= bound {
                     guard point != old.point else { status = .stalled; return }
                     velocity = point-old.point
-                    records.append(OptimizationRecord(point: point,value: next.value,gradientNorm: simd_length(next.gradient),
+                    let decision = StepDecision(direction: direction, initialMultiplier: initial, multiplier: alpha,
+                                                armijoBound: bound, insufficientDecrease: insufficient, invalidTrials: invalid,
+                                                momentumRestarted: restarted, newtonFallback: fallback)
+                    records.append(OptimizationRecord(point: point,value: next.value,gradientNorm: next.gradientNorm,
                                                       stepSize: alpha*(settings.method == .momentum ? settings.stepSize : 1),
-                                                      iteration: old.iteration+1,hessianShift: shift))
+                                                      iteration: old.iteration+1,hessianShift: shift,decision: decision))
                     status = .running
                     if current.gradientNorm <= settings.tolerance {
                         status = next.minimumCurvature < -1e-8 ? .nonminimum : .converged
                     } else if current.iteration == settings.maximumIterations { status = .iterationLimit }
                     return
                 }
-            }
+                if safe { insufficient += 1 } else { invalid += 1 }
+            } else { invalid += 1 }
             alpha *= 0.5
         }
         status = .lineSearchFailed

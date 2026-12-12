@@ -1,0 +1,45 @@
+warning: /home/agent/.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: /home/agent/.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+[0/1] Planning build
+Building for debugging...
+[0/4] Write sources
+[2/4] Write swift-version--765BFAE554EA7E2B.txt
+[4/6] Compiling WorkspaceCore ExpressionObjective.swift
+[5/6] Emitting module WorkspaceCore
+[7/15] Compiling WorkspaceCoreTests OptimizationTests.swift
+[8/15] Emitting module WorkspaceCoreTests
+[9/15] /tmp/lab/.build/x86_64-unknown-linux-gnu/debug/LabPackageDiscoveredTests.derived/all-discovered-tests.swift
+[10/16] Write sources
+[12/19] Compiling LabPackageDiscoveredTests WorkspaceCoreTests.swift
+[13/19] Emitting module LabPackageDiscoveredTests
+[14/19] Compiling LabPackageDiscoveredTests all-discovered-tests.swift
+[15/17] Write Objects.LinkFileList
+[16/17] Linking LabPackageTests.xctest
+Build complete! (4.83s)
+◇ Test run started.
+↳ Testing Library Version: 6.0.3 (18c42c19cac3faf)
+◇ Test expressionGrammarAndLimits() started.
+◇ Test safeguardedNewtonHandlesNonconvexAndIllConditionedObjectives() started.
+◇ Test recordedDecisionsReconstructAcceptedSteps() started.
+◇ Test additionalClassroomExamplesReachKnownSolutions() started.
+◇ Test sessionSmoke() started.
+◇ Test safeguardsDoNotCallASaddleAMinimumAndLimitsStayBounded() started.
+◇ Test mixedFunctionHessianMatchesFiniteDifferences() started.
+◇ Test objectiveDerivativesMatchIndependentCentralDifferences() started.
+◇ Test optimizationMethodsConvergeOnQuadraticAndRepeatExactly() started.
+◇ Test excludedCellsAndInvalidEditsPreserveTrace() started.
+◇ Test sampledContoursUseTheObjectiveAndRejectInvalidDomains() started.
+◇ Test expressionDerivativesAndClassroomMinima() started.
+✔ Test additionalClassroomExamplesReachKnownSolutions() passed after 0.003 seconds.
+✔ Test safeguardsDoNotCallASaddleAMinimumAndLimitsStayBounded() passed after 0.004 seconds.
+✔ Test mixedFunctionHessianMatchesFiniteDifferences() passed after 0.004 seconds.
+✔ Test objectiveDerivativesMatchIndependentCentralDifferences() passed after 0.004 seconds.
+✔ Test recordedDecisionsReconstructAcceptedSteps() passed after 0.004 seconds.
+✔ Test safeguardedNewtonHandlesNonconvexAndIllConditionedObjectives() passed after 0.004 seconds.
+✔ Test expressionGrammarAndLimits() passed after 0.004 seconds.
+✔ Test optimizationMethodsConvergeOnQuadraticAndRepeatExactly() passed after 0.005 seconds.
+✔ Test sampledContoursUseTheObjectiveAndRejectInvalidDomains() passed after 0.065 seconds.
+✔ Test excludedCellsAndInvalidEditsPreserveTrace() passed after 0.118 seconds.
+✔ Test sessionSmoke() passed after 0.226 seconds.
+✔ Test expressionDerivativesAndClassroomMinima() passed after 0.356 seconds.
+✔ Test run with 12 tests passed after 0.358 seconds.
