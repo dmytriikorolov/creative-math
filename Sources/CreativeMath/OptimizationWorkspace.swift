@@ -8,6 +8,17 @@ final class OptimizationSession {
     var settings = OptimizationSettings()
     var start = ObjectivePreset.quadratic.start
     var isRunning = false
+    var playbackMode = OptimizationPlayback.Mode.explore {
+        didSet { playback = OptimizationPlayback() }
+    }
+    var speed = 1.0
+    private var playback = OptimizationPlayback()
+
+    func advance(elapsed: Double) {
+        guard isRunning, run != nil else { return }
+        playback.advance(&run!, elapsed: elapsed, mode: playbackMode, speed: speed)
+        if run?.canStep != true { isRunning = false }
+    }
     private(set) var run: OptimizationRun<ObjectivePreset>?
     private(set) var grid: ObjectiveGrid?
     private(set) var failure: String?
@@ -17,6 +28,7 @@ final class OptimizationSession {
     }
     func restart() {
         isRunning = false
+        playback = OptimizationPlayback()
         do {
             run = try OptimizationRun(objective: objective,start: start,settings: settings)
             if grid == nil { grid = try ObjectiveGrid(objective: objective,domain: objective.domain) }
@@ -24,13 +36,14 @@ final class OptimizationSession {
         } catch { failure = "Invalid objective, start or solver settings."; run = nil }
     }
     func step() {
+        playback = OptimizationPlayback()
         run?.step()
         if run?.canStep != true { isRunning = false }
     }
 }
 
 struct OptimizationInspector: View {
-    var session: OptimizationSession
+    @Bindable var session: OptimizationSession
     var body: some View {
         VStack(alignment: .leading,spacing: 16) {
             Text("Optimization / Local methods").font(Design.section)
@@ -48,6 +61,18 @@ struct OptimizationInspector: View {
                     .accessibilityIdentifier("optimizationStep")
                 Button("Restart") { session.restart() }.accessibilityIdentifier("optimizationRestart")
             }
+            Picker("Playback", selection: $session.playbackMode) {
+                ForEach(OptimizationPlayback.Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            }.accessibilityIdentifier("optimizationPlayback")
+            Picker("Speed", selection: $session.speed) {
+                ForEach(OptimizationPlayback.speeds, id: \.self) {
+                    Text(String(format: "%g×", $0)).tag($0)
+                }
+            }.accessibilityIdentifier("optimizationSpeed")
+            Text(session.playbackMode == .explore
+                 ? "Explore slows larger moves. Pause to step one iteration at a time."
+                 : "30 iterations per second at 1×. Pause to step one iteration at a time.")
+                .font(Design.metadata).foregroundStyle(Design.secondary)
             NumericControl(title: "Initial X",value: Binding(get: { session.start.x },set: { session.start.x = $0; session.restart() }),range: -5...5,step: 0.1)
             NumericControl(title: "Initial Y",value: Binding(get: { session.start.y },set: { session.start.y = $0; session.restart() }),range: -5...5,step: 0.1)
             NumericControl(title: "Initial step size",value: Binding(get: { session.settings.stepSize },set: { session.settings.stepSize = $0; session.restart() }),range: 0.000001...2,step: 0.01)
@@ -139,9 +164,14 @@ struct OptimizationWorkspace: View {
         }
         .padding(24).padding(.trailing,inspectorVisible ? 328 : 0).padding(.bottom,56)
         .task(id: session.isRunning) {
+            var previous = ContinuousClock.now
             while session.isRunning && !Task.isCancelled {
-                session.step()
-                try? await Task.sleep(for: .milliseconds(33))
+                try? await Task.sleep(for: .milliseconds(16))
+                guard !Task.isCancelled else { return }
+                let now = ContinuousClock.now
+                let delta = (now - previous).components
+                previous = now
+                session.advance(elapsed: Double(delta.seconds) + Double(delta.attoseconds) * 1e-18)
             }
         }
     }

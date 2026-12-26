@@ -76,3 +76,34 @@ import Testing
     #expect(throws: OptimizationError.self) { try ObjectiveGrid(objective: objective,domain: PlanarDomain(minimum: .zero,maximum: .zero)) }
     #expect(throws: OptimizationError.self) { try ObjectiveGrid(objective: objective,domain: objective.domain,resolution: Int.max) }
 }
+
+@Test func optimizationPlaybackPreservesDefaultTraceAndScalesDuration() throws {
+    let model = ObjectivePreset.quadratic
+    var reference = try OptimizationRun(objective: model,start: model.start)
+    while reference.canStep { reference.step() }
+    for mode in OptimizationPlayback.Mode.allCases {
+        var baseline: Double?
+        for speed in OptimizationPlayback.speeds {
+            var clock = OptimizationPlayback()
+            var run = try OptimizationRun(objective: model,start: model.start)
+            var frames = 0
+            while run.canStep && frames < 12000 {
+                clock.advance(&run,elapsed: 1.0/60,mode: mode,speed: speed)
+                frames += 1
+            }
+            let duration = Double(frames) * speed / 60
+            if mode == .explore {
+                #expect((12...20).contains(duration))
+            } else {
+                #expect(abs(duration - Double(reference.current.iteration)/30) < 0.1)
+            }
+            if let baseline { #expect(abs(duration - baseline) < 0.1) }
+            else { baseline = duration }
+            #expect(run.status == reference.status)
+            #expect(run.records.map(\.point) == reference.records.map(\.point))
+            #expect(run.records.map(\.value) == reference.records.map(\.value))
+            #expect(run.records.map(\.gradientNorm) == reference.records.map(\.gradientNorm))
+            #expect(run.records.map(\.stepSize) == reference.records.map(\.stepSize))
+        }
+    }
+}

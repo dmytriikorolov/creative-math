@@ -159,3 +159,33 @@ public struct OptimizationRun<Model: Objective2D>: Sendable {
         status = .lineSearchFailed
     }
 }
+
+/// Presentation time only. Manual stepping bypasses this clock.
+public struct OptimizationPlayback: Sendable {
+    public enum Mode: String, CaseIterable, Sendable {
+        case explore = "Explore", constant = "Real iterations"
+    }
+    public static let speeds: [Double] = [0.1, 0.25, 0.5, 1, 2, 5]
+    private var credit = 0.0
+    public init() {}
+
+    public mutating func advance<Model>(
+        _ run: inout OptimizationRun<Model>, elapsed: Double, mode: Mode, speed: Double
+    ) {
+        guard elapsed.isFinite, elapsed > 0, Self.speeds.contains(speed) else { return }
+        // Limit catch-up after a stall. Retain fractional credit between frames.
+        credit += min(elapsed, 0.1) * speed
+        for _ in 0..<32 where run.canStep {
+            var interval = 1.0 / 30
+            if mode == .explore {
+                // Hold large moves longer. Square-root scaling keeps medium moves legible.
+                let k = run.current.iteration
+                let distance = k == 0 ? 0 : simd_length(run.current.point - run.records[k-1].point)
+                interval = k == 0 ? 0.25 : min(0.75, 0.02 + 1.15 * sqrt(distance))
+            }
+            guard credit >= interval else { break }
+            credit -= interval
+            run.step()
+        }
+    }
+}
