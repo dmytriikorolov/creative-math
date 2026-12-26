@@ -65,3 +65,33 @@ import Testing
     #expect(throws: VectorIntegrationError.self) { try VectorTrajectory(field: PlanarVectorField(),start: .zero,settings: invalid) }
     #expect(throws: VectorIntegrationError.self) { try VectorTrajectory(field: PlanarVectorField(),start: SIMD2(.nan,0)) }
 }
+
+@Test(arguments: VectorFieldPreset.allCases, PlanarIntegrator.allCases)
+func vectorPlaybackMatchesManualStepsAcrossPauseAndCatchUp(
+    preset: VectorFieldPreset, method: PlanarIntegrator
+) throws {
+    let field = PlanarVectorField(preset: preset,parameter: preset.defaultParameter)
+    var settings = VectorIntegrationSettings()
+    settings.method = method
+    settings.maximumSteps = 12
+    let start = SIMD2<Double>(2,0)
+    var playback = try VectorTrajectory(field: field,start: start,settings: settings)
+    playback.advance(elapsed: 3 * settings.timestep)
+    #expect(playback.steps == 3)
+    playback.advance(elapsed: 10,paused: true)
+    #expect(playback.steps == 3)
+    playback.step()
+    #expect(playback.steps == 4)
+
+    // A delayed frame requests more steps than remain in the run.
+    playback.advance(elapsed: 1)
+    #expect(playback.status == .stepLimit)
+    playback.step()
+    playback.advance(elapsed: 1)
+
+    var replay = try VectorTrajectory(field: field,start: start,settings: settings)
+    for _ in 0..<settings.maximumSteps { replay.step() }
+    #expect(playback.steps == settings.maximumSteps)
+    #expect(playback.history.map(\.time) == replay.history.map(\.time))
+    #expect(playback.history.map(\.point) == replay.history.map(\.point))
+}
