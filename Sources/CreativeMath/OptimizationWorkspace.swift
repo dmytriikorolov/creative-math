@@ -13,6 +13,7 @@ final class OptimizationSession {
     }
     var speed = 1.0
     private var playback = OptimizationPlayback()
+    var marker: SIMD2<Double>? { playback.marker }
 
     func advance(elapsed: Double) {
         guard isRunning, run != nil else { return }
@@ -43,8 +44,9 @@ final class OptimizationSession {
 }
 
 struct OptimizationInspector: View {
-    @Bindable var session: OptimizationSession
+    var session: OptimizationSession
     var body: some View {
+        @Bindable var session = session
         VStack(alignment: .leading,spacing: 16) {
             Text("Optimization / Local methods").font(Design.section)
             Picker("Objective",selection: Binding(get: { session.objective },set: { session.select($0) })) {
@@ -88,7 +90,7 @@ struct OptimizationInspector: View {
                     .font(Design.numeric).textSelection(.enabled).accessibilityIdentifier("optimizationDiagnostics")
             }
             if let failure = session.failure { Text(failure).foregroundStyle(Design.error) }
-            Text("All methods use Armijo backtracking. Momentum restarts non-descent steps. Newton shifts indefinite Hessians. Edits restart the trace. Click the plot to set a starting point.")
+            Text("The marker moves between iterations. Values show the last completed step. All methods use Armijo backtracking. Momentum restarts non-descent steps. Newton shifts indefinite Hessians. Edits restart the trace. Click the plot to set a starting point.")
                 .font(Design.metadata).foregroundStyle(Design.secondary).fixedSize(horizontal: false,vertical: true)
         }
         .buttonStyle(.bordered).controlSize(.large)
@@ -122,11 +124,12 @@ struct OptimizationWorkspace: View {
                     if let records = session.run?.records, let first = records.first {
                         var path = Path(); path.move(to: plot.point(first.point))
                         for record in records.dropFirst() { path.addLine(to: plot.point(record.point)) }
+                        if let marker = session.marker { path.addLine(to: plot.point(marker)) }
                         clipped.stroke(path,with: .color(.orange.opacity(0.9)),lineWidth: 1.7)
                         let start = plot.point(first.point)
                         clipped.stroke(Path(ellipseIn: CGRect(x: start.x-4,y: start.y-4,width: 8,height: 8)),with: .color(Design.primary),lineWidth: 1)
                         if let last = records.last {
-                            let head = plot.point(last.point)
+                            let head = plot.point(session.marker ?? last.point)
                             clipped.fill(Path(ellipseIn: CGRect(x: head.x-4,y: head.y-4,width: 8,height: 8)),with: .color(.orange))
                         }
                     }

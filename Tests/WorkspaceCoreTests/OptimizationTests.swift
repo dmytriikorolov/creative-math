@@ -107,3 +107,29 @@ import Testing
         }
     }
 }
+
+@Test func interpolatedMarkerKeepsAcceptedHistoryUntilArrival() throws {
+    for method in OptimizationMethod.allCases {
+        var settings = OptimizationSettings()
+        settings.method = method
+        settings.maximumIterations = 2
+        let model = ObjectivePreset.quadratic
+        var run = try OptimizationRun(objective: model,start: model.start,settings: settings)
+        var clock = OptimizationPlayback()
+        for k in 0..<2 {
+            let from = run.current.point
+            var manual = run
+            manual.step()
+            clock.advance(&run,elapsed: 1.0/60,mode: .constant,speed: 1)
+            let marker = try #require(clock.marker)
+            #expect(simd_length(marker - (from + manual.current.point)/2) < 1e-12)
+            #expect(run.records.count == k + 1)
+            clock.advance(&run,elapsed: 0,mode: .constant,speed: 1)
+            #expect(clock.marker == marker)
+            clock.advance(&run,elapsed: 1.0/60,mode: .constant,speed: 1)
+            #expect(run.current.point == manual.current.point)
+        }
+        #expect(clock.marker == nil)
+        #expect(run.status == .iterationLimit)
+    }
+}

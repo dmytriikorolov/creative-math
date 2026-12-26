@@ -109,6 +109,14 @@ public struct OptimizationRun<Model: Objective2D>: Sendable {
         self.objective = objective; self.settings = settings
         records = [OptimizationRecord(point: start,value: sample.value,gradientNorm: simd_length(sample.gradient),stepSize: 0,iteration: 0,hessianShift: 0)]
     }
+    /// Preview from the same velocity and settings without copying the entire trace on append.
+    fileprivate func nextPoint() -> SIMD2<Double>? {
+        var preview = self
+        preview.records = [current]
+        preview.step()
+        return preview.current.iteration > current.iteration ? preview.current.point : nil
+    }
+
     public mutating func step() {
         guard canStep else { return }
         let old = current, sample = objective.sample(at: old.point)
@@ -167,6 +175,7 @@ public struct OptimizationPlayback: Sendable {
     }
     public static let speeds: [Double] = [0.1, 0.25, 0.5, 1, 2, 5]
     private var credit = 0.0
+    public private(set) var marker: SIMD2<Double>?
     public init() {}
 
     public mutating func advance<Model>(
@@ -175,15 +184,22 @@ public struct OptimizationPlayback: Sendable {
         guard elapsed.isFinite, elapsed > 0, Self.speeds.contains(speed) else { return }
         // Limit catch-up after a stall. Retain fractional credit between frames.
         credit += min(elapsed, 0.1) * speed
-        for _ in 0..<32 where run.canStep {
-            var interval = 1.0 / 30
-            if mode == .explore {
-                // Hold large moves longer. Square-root scaling keeps medium moves legible.
-                let k = run.current.iteration
-                let distance = k == 0 ? 0 : simd_length(run.current.point - run.records[k-1].point)
-                interval = k == 0 ? 0.25 : min(0.75, 0.02 + 1.15 * sqrt(distance))
+        marker = nil
+        for _ in 0..<32 {
+            guard run.canStep else { break }
+            let start = run.current.point
+            guard let target = run.nextPoint() else {
+                run.step() // Commit the actual termination reason without inventing motion.
+                break
             }
-            guard credit >= interval else { break }
+            // Scale by the upcoming segment so the first large move is visible too.
+            let interval = mode == .explore
+                ? min(0.75, 0.02 + 1.15 * sqrt(simd_length(target - start)))
+                : 1.0 / 30
+            if credit < interval {
+                marker = start + (target - start) * (credit / interval)
+                break
+            }
             credit -= interval
             run.step()
         }
