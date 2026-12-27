@@ -342,10 +342,8 @@ struct WorkspaceView: View {
         }
     }
 
-    private func inspector(_ scene: WorkspaceScene, size: CGSize) -> some View {
-        let frame = panelFrame(in: size)
-        return VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
+    private func inspectorHeader(in size: CGSize) -> some View {
+        let handle = HStack(spacing: 8) {
                 Image(systemName: "line.3.horizontal").foregroundStyle(Design.secondary)
                 Text("Scene").font(Design.section)
                 Spacer()
@@ -365,6 +363,7 @@ struct WorkspaceView: View {
             .focused($panelFocused)
             .focusEffectDisabled()
             .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(panelFocused ? Design.accent : .clear, lineWidth: 2).allowsHitTesting(false))
+        let movable = handle
             .onKeyPress(.leftArrow) { movePanel(dx: -16, dy: 0, in: size); return .handled }
             .onKeyPress(.rightArrow) { movePanel(dx: 16, dy: 0, in: size); return .handled }
             .onKeyPress(.upArrow) { movePanel(dx: 0, dy: -16, in: size); return .handled }
@@ -373,6 +372,7 @@ struct WorkspaceView: View {
             .accessibilityLabel("Move scene inspector")
             .accessibilityHint("Arrow keys move. Double-click the header to restore default size.")
             .accessibilityIdentifier("inspectorHandle")
+        return movable
             .accessibilityAction(named: "Move left") { movePanel(dx: -16, dy: 0, in: size) }
             .accessibilityAction(named: "Move right") { movePanel(dx: 16, dy: 0, in: size) }
             .accessibilityAction(named: "Move up") { movePanel(dx: 0, dy: -16, in: size) }
@@ -382,36 +382,47 @@ struct WorkspaceView: View {
             .accessibilityAction(named: "Decrease width") { resizeBy(width: -16, height: 0, in: size) }
             .accessibilityAction(named: "Increase height") { resizeBy(width: 0, height: 16, in: size) }
             .accessibilityAction(named: "Decrease height") { resizeBy(width: 0, height: -16, in: size) }
+    }
+
+    @ViewBuilder
+    private func inspectorControls(for scene: WorkspaceScene) -> some View {
+        if scene == .vectorFields {
+            VectorFieldInspector(session: vectors)
+        } else if scene == .optimization {
+            OptimizationInspector(session: optimization)
+        } else if scene == .lorenz {
+            LorenzInspector(session: lorenz)
+        } else if scene == .torusGeodesics {
+            GeodesicInspector(session: geodesic)
+        } else if scene == .wormholeGeodesics {
+            WormholeInspector(session: wormhole)
+        } else if scene == .surface {
+            SurfaceInspector(session: surface)
+        } else {
+            HStack {
+                Text("Study").foregroundStyle(Design.secondary)
+                Spacer()
+                Text(scene.title)
+            }
+            HStack {
+                Text("Geometry").foregroundStyle(Design.secondary)
+                Spacer()
+                Text(scene == .triangle ? "3 vertices / 1 triangle" : "Empty").font(Design.numeric)
+            }
+            Text("Drag the header to move. Drag an edge to resize.")
+                .font(Design.metadata).foregroundStyle(Design.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func inspector(_ scene: WorkspaceScene, size: CGSize) -> some View {
+        let frame = panelFrame(in: size)
+        return VStack(alignment: .leading, spacing: 0) {
+            inspectorHeader(in: size)
             Rectangle().fill(Design.border).frame(height: 1)
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    if scene == .vectorFields {
-                        VectorFieldInspector(session: vectors)
-                    } else if scene == .optimization {
-                        OptimizationInspector(session: optimization)
-                    } else if scene == .lorenz {
-                        LorenzInspector(session: lorenz)
-                    } else if scene == .torusGeodesics {
-                        GeodesicInspector(session: geodesic)
-                    } else if scene == .wormholeGeodesics {
-                        WormholeInspector(session: wormhole)
-                    } else if scene == .surface {
-                        SurfaceInspector(session: surface)
-                    } else {
-                        HStack {
-                            Text("Study").foregroundStyle(Design.secondary)
-                            Spacer()
-                            Text(scene.title)
-                        }
-                        HStack {
-                            Text("Geometry").foregroundStyle(Design.secondary)
-                            Spacer()
-                            Text(scene == .triangle ? "3 vertices / 1 triangle" : "Empty").font(Design.numeric)
-                        }
-                        Text("Drag the header to move. Drag an edge to resize.")
-                            .font(Design.metadata).foregroundStyle(Design.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                    inspectorControls(for: scene)
                     Button("Restore Placement") {
                         let origin = CGPoint(x: size.width - frame.width - PanelPlacement.margin, y: PanelPlacement.margin)
                         store(PanelPlacement.constrained(CGRect(origin: origin, size: frame.size), in: size))
