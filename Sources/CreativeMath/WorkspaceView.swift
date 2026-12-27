@@ -8,6 +8,9 @@ struct WorkspaceView: View {
     @State private var libraryCategory = LibraryCategory.all
     @FocusState private var librarySearchFocused: Bool
     @State private var inspectorVisible = true
+    @State private var floatingInspector = false
+    @State private var preferLibrary = false
+    @State private var presenting = false
     @State private var renderFailure: String?
     @State private var lorenz = LorenzSession()
     @State private var surface = SurfaceSession()
@@ -31,31 +34,8 @@ struct WorkspaceView: View {
         return nil
     }
     var body: some View {
-        HStack(spacing: 0) {
-            if libraryVisible {
-                experimentLibrary
-                Rectangle().fill(Design.border).frame(width: 1)
-            }
-            VStack(spacing: 0) {
-            if let failure = renderFailure ?? activeMotion?.surface.failure ?? (scene == .lorenz ? lorenz.failure : (scene == .surface ? surface.failure : nil)) {
-                HStack {
-                    Image(systemName: "exclamationmark.triangle")
-                    Text(failure)
-                    Spacer()
-                }
-                .font(Design.body)
-                .padding(16)
-                .foregroundStyle(Design.primary)
-                .background(Design.surface)
-                .accessibilityIdentifier("renderFailure")
-            }
-            if let scene {
-                workspace(scene)
-            } else {
-                gallery
-            }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        GeometryReader { geometry in
+            layout(compact: geometry.size.width < 1120)
         }
         .frame(minWidth: 900, minHeight: 600)
         .background(Design.canvas)
@@ -64,48 +44,102 @@ struct WorkspaceView: View {
         .focusedSceneValue(\.lorenzSession, scene == .lorenz ? lorenz : nil)
         .focusedSceneValue(\.surfaceSession, scene == .surface ? surface : activeMotion?.surface)
         .focusedSceneValue(\.geodesicSession, activeMotion)
-        .onChange(of: inspectorVisible) { _, visible in
+    }
+
+    private func layout(compact: Bool) -> some View {
+        // Keep sidebar preferences intact across resize and presentation.
+        let exclusive = compact && scene != nil && libraryVisible && inspectorVisible
+        let showLibrary = !presenting && libraryVisible && (!exclusive || preferLibrary)
+        let showInspector = !presenting && inspectorVisible && (!exclusive || !preferLibrary)
+        return HStack(spacing: 0) {
+            if showLibrary {
+                experimentLibrary
+                Rectangle().fill(Design.border).frame(width: 1)
+            }
+            VStack(spacing: 0) {
+                if let failure = renderFailure ?? activeMotion?.surface.failure ?? (scene == .lorenz ? lorenz.failure : (scene == .surface ? surface.failure : nil)) {
+                    HStack {
+                        Image(systemName: "exclamationmark.triangle")
+                        Text(failure)
+                        Spacer()
+                    }
+                    .font(Design.body)
+                    .padding(16)
+                    .foregroundStyle(Design.primary)
+                    .background(Design.surface)
+                    .accessibilityIdentifier("renderFailure")
+                }
+                if let scene {
+                    workspace(scene, showFloating: showInspector && floatingInspector)
+                } else {
+                    gallery
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if let scene, showInspector && !floatingInspector {
+                Rectangle().fill(Design.border).frame(width: 1)
+                dockedInspector(scene)
+            }
+        }
+        .onChange(of: showInspector) { _, visible in
             if !visible { finishInteraction() }
         }
-        .toolbar {
-            ToolbarItemGroup(placement: .navigation) {
-                Button {
-                    libraryVisible.toggle()
-                } label: {
-                    Label(libraryVisible ? "Hide Library" : "Show Library", systemImage: "sidebar.left")
-                }
-                .keyboardShortcut("l", modifiers: [.command, .shift])
-                .accessibilityIdentifier("libraryToggle")
-                Button {
-                    libraryVisible = true
-                    librarySearchFocused = true
-                } label: {
-                    Label("Search Experiments", systemImage: "magnifyingglass")
-                }
-                .keyboardShortcut("l", modifiers: .command)
-                .accessibilityIdentifier("librarySearchButton")
+        .toolbar { workspaceToolbar(showLibrary: showLibrary, showInspector: showInspector) }
+    }
+
+    @ToolbarContentBuilder
+    private func workspaceToolbar(showLibrary: Bool, showInspector: Bool) -> some ToolbarContent {
+        ToolbarItemGroup(placement: .navigation) {
+            Button {
+                presenting = false
+                preferLibrary = true
+                libraryVisible = !showLibrary
+            } label: {
+                Label(showLibrary ? "Hide Library" : "Show Library", systemImage: "sidebar.left")
             }
-            ToolbarItemGroup(placement: .primaryAction) {
-                if scene != nil {
-                    Button {
-                        self.scene = nil
-                    } label: {
-                        Label("Browse Previews", systemImage: "square.grid.2x2")
-                    }
-                    .keyboardShortcut("g", modifiers: .command)
-                    .accessibilityIdentifier("galleryButton")
-                    Button {
-                        inspectorVisible.toggle()
-                    } label: {
-                        Label(inspectorVisible ? "Hide Inspector" : "Show Inspector", systemImage: "sidebar.right")
-                    }
-                    .keyboardShortcut("i", modifiers: .command)
-                    .accessibilityIdentifier("inspectorToggle")
+            .keyboardShortcut("l", modifiers: [.command, .shift])
+            .accessibilityIdentifier("libraryToggle")
+            Button {
+                presenting = false
+                preferLibrary = true
+                libraryVisible = true
+                librarySearchFocused = true
+            } label: {
+                Label("Search Experiments", systemImage: "magnifyingglass")
+            }
+            .keyboardShortcut("l", modifiers: .command)
+            .accessibilityIdentifier("librarySearchButton")
+        }
+        ToolbarItemGroup(placement: .primaryAction) {
+            if scene != nil {
+                Button {
+                    presenting = false
+                    self.scene = nil
+                } label: {
+                    Label("Browse Previews", systemImage: "square.grid.2x2")
                 }
+                .keyboardShortcut("g", modifiers: .command)
+                .accessibilityIdentifier("galleryButton")
+                Button {
+                    presenting = false
+                    preferLibrary = false
+                    inspectorVisible = !showInspector
+                } label: {
+                    Label(showInspector ? "Hide Inspector" : "Show Inspector", systemImage: "sidebar.right")
+                }
+                .keyboardShortcut("i", modifiers: .command)
+                .accessibilityIdentifier("inspectorToggle")
+                Button {
+                    presenting.toggle()
+                } label: {
+                    Label(presenting ? "Exit Presentation" : "Present Canvas",
+                          systemImage: presenting ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                }
+                .keyboardShortcut("f", modifiers: [.command, .shift])
+                .accessibilityIdentifier("presentationToggle")
             }
         }
     }
-
 
     private var experimentLibrary: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -274,13 +308,13 @@ struct WorkspaceView: View {
         }
     }
 
-    private func workspace(_ scene: WorkspaceScene) -> some View {
+    private func workspace(_ scene: WorkspaceScene, showFloating: Bool) -> some View {
         GeometryReader { geometry in
             ZStack(alignment: .topLeading) {
                 if scene == .vectorFields {
-                    VectorFieldWorkspace(session: vectors, inspectorVisible: inspectorVisible)
+                    VectorFieldWorkspace(session: vectors, inspectorVisible: showFloating)
                 } else if scene == .optimization {
-                    OptimizationWorkspace(session: optimization, inspectorVisible: inspectorVisible)
+                    OptimizationWorkspace(session: optimization, inspectorVisible: showFloating)
                 } else if scene == .lorenz {
                     LorenzViewport(session: lorenz, revision: lorenz.revision)
                 } else if scene == .torusGeodesics {
@@ -295,31 +329,31 @@ struct WorkspaceView: View {
                 } else {
                     MetalViewport(scene: scene, onFailure: reportFailure)
                 }
-                VStack {
-                    Spacer()
-                    HStack(alignment: .bottom) {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(caption(scene).0).font(Design.metadata)
-                            Text(caption(scene).1).font(Design.body).foregroundStyle(Design.secondary)
-                        }
+                if !presenting && scene != .optimization && scene != .vectorFields {
+                    VStack {
                         Spacer()
+                        HStack(alignment: .bottom) {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text(caption(scene).0).font(Design.metadata)
+                                Text(caption(scene).1).font(Design.body).foregroundStyle(Design.secondary)
+                            }
+                            Spacer()
+                        }
                     }
+                    .padding(24)
+                    .allowsHitTesting(false)
                 }
-                .padding(24)
-                .allowsHitTesting(false)
-                if inspectorVisible {
+                if showFloating {
                     let frame = panelFrame(in: geometry.size)
                     inspector(scene, size: geometry.size)
                         .offset(x: frame.minX, y: frame.minY)
                 }
             }
             .clipped()
-            .onAppear {
-                savedPanelFrame = PanelPreferences.load(from: .standard, in: geometry.size)
-            }
             .onDisappear { finishInteraction() }
             .onChange(of: geometry.size) { _, size in
-                // End any in-flight interaction before adopting the new workspace bounds.
+                guard showFloating, interactionStart != nil else { return }
+                // A dock or sidebar resize must not overwrite remembered floating placement.
                 store(PanelPlacement.constrained(panelFrame(in: size), in: size))
                 interactionStart = nil
                 livePanelFrame = nil
@@ -340,6 +374,45 @@ struct WorkspaceView: View {
         case .triangle: ("01 / TRIANGLE STUDY","Three vertices. One surface.")
         case .blank: ("00 / BLANK SCENE","An empty canvas.")
         }
+    }
+
+    private func dockedInspector(_ scene: WorkspaceScene) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                Text("Inspector").font(Design.section).accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button { floatingInspector = true } label: {
+                    Label("Float Inspector", systemImage: "macwindow.on.rectangle")
+                }
+                .help("Float Inspector")
+                .accessibilityIdentifier("floatInspector")
+                Button { inspectorVisible = false } label: {
+                    Label("Close Inspector", systemImage: "xmark")
+                }
+                .help("Close Inspector")
+            }
+            .buttonStyle(.plain)
+            .labelStyle(.iconOnly)
+            .padding(.horizontal, 16)
+            .frame(height: 44)
+            Rectangle().fill(Design.border).frame(height: 1)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    inspectorControls(for: scene)
+                }
+                .font(Design.body)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(16)
+            }
+            .id(scene)
+        }
+        .frame(width: 304)
+        .frame(maxHeight: .infinity)
+        .background(Design.surface)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Scene inspector")
+        .accessibilityIdentifier("sceneInspector")
     }
 
     private func inspectorHeader(in size: CGSize) -> some View {
@@ -422,6 +495,11 @@ struct WorkspaceView: View {
             Rectangle().fill(Design.border).frame(height: 1)
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
+                    Button("Dock Inspector", systemImage: "sidebar.right") {
+                        finishInteraction()
+                        floatingInspector = false
+                    }
+                    .accessibilityIdentifier("dockInspector")
                     inspectorControls(for: scene)
                     Button("Restore Placement") {
                         let origin = CGPoint(x: size.width - frame.width - PanelPlacement.margin, y: PanelPlacement.margin)
@@ -512,8 +590,11 @@ struct WorkspaceView: View {
 
     private func open(_ scene: WorkspaceScene) {
         librarySearchFocused = false
+        libraryVisible = false
         renderFailure = nil
         self.scene = scene
+        preferLibrary = false
+        presenting = false
         inspectorVisible = true
     }
 
@@ -533,8 +614,24 @@ private struct LibraryExperiment: Identifiable {
     let category: LibraryCategory
     let scene: WorkspaceScene
     var surface: SurfacePreset? = nil
+    private var keywords: String {
+        switch scene {
+        case .optimization:
+            let objectives = ObjectivePreset.allCases.map { $0.rawValue + " " + $0.formula }
+            let methods = OptimizationMethod.allCases.map(\.rawValue)
+            return (objectives + methods + ["Armijo backtracking Hessian steepest descent banana"]).joined(separator: " ")
+        case .vectorFields:
+            let fields = VectorFieldPreset.allCases.map { $0.rawValue + " " + $0.formula }
+            return (fields + ["Euler RK4 Runge Kutta ODE"]).joined(separator: " ")
+        case .lorenz: return "strange attractor butterfly chaos RK4 sigma rho beta"
+        case .torusGeodesics, .wormholeGeodesics: return "geodesic RK4 Runge Kutta particle trajectory"
+        case .surface: return "parametric grid wireframe coordinates"
+        default: return ""
+        }
+    }
+
     func matches(_ query: String) -> Bool {
-        let text = title+" "+detail+" "+category.rawValue
+        let text = [title, detail, category.rawValue, keywords].joined(separator: " ")
         return query.split(whereSeparator: { $0.isWhitespace }).allSatisfy { text.localizedStandardContains(String($0)) }
     }
     static let entries: [Self] = [

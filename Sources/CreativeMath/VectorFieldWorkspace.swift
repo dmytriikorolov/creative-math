@@ -58,7 +58,6 @@ struct VectorFieldInspector: View {
             Picker("Field",selection: Binding(get: { session.field.preset },set: { session.select($0) })) {
                 ForEach(VectorFieldPreset.allCases) { Text($0.rawValue).tag($0) }
             }.accessibilityIdentifier("vectorFieldPreset")
-            Text(session.field.preset.formula).font(Design.numeric).fixedSize(horizontal: false,vertical: true)
             Picker("Integrator",selection: Binding(get: { session.settings.method },set: { session.settings.method = $0; session.restart() })) {
                 ForEach(PlanarIntegrator.allCases) { Text($0.rawValue).tag($0) }
             }.accessibilityIdentifier("vectorIntegrator")
@@ -79,7 +78,7 @@ struct VectorFieldInspector: View {
                     .font(Design.numeric).textSelection(.enabled).accessibilityIdentifier("vectorDiagnostics")
             }
             if let failure = session.failure { Text(failure).foregroundStyle(Design.error) }
-            Text("Arrows show direction only (normalized lengths). Trajectories solve the full vector field. Δt is fixed; Euler is less accurate and may grow spuriously. Reduce Δt to check sensitivity. Edits restart; Step advances one Δt. Click the phase plane to choose a start.")
+            Text("Arrows show direction only (normalized lengths). Trajectories solve the full vector field. Δt is fixed; Euler is less accurate and may grow spuriously. Reduce Δt to check sensitivity. Edits restart; Step advances one Δt. Click or drag on the phase plane to choose a start.")
                 .font(Design.metadata).foregroundStyle(Design.secondary).fixedSize(horizontal: false,vertical: true)
         }.buttonStyle(.bordered).controlSize(.large)
     }
@@ -90,7 +89,13 @@ struct VectorFieldWorkspace: View {
     var inspectorVisible: Bool
     var body: some View {
         VStack(alignment: .leading,spacing: 12) {
-            Text(session.field.preset.rawValue).font(Design.title)
+            HStack {
+                Text(session.field.preset.rawValue).font(Design.title)
+                Spacer()
+                if let current = session.run?.current {
+                    Text(String(format: "t = %.3f", current.time)).font(Design.numeric)
+                }
+            }
             Text(session.field.preset.formula).font(Design.numeric).foregroundStyle(Design.secondary)
             GeometryReader { geometry in
                 Canvas { context,size in
@@ -123,9 +128,9 @@ struct VectorFieldWorkspace: View {
                     plot.drawAxes(context: &context)
                 }
                 .contentShape(Rectangle())
-                .gesture(SpatialTapGesture().onEnded { value in
+                .gesture(DragGesture(minimumDistance: 0).onChanged { value in
                     let plot = PlanarPlot(domain: session.field.domain,size: geometry.size)
-                    if plot.frame.contains(value.location) { session.start = plot.world(value.location); session.restart() }
+                    if plot.frame.contains(value.startLocation), plot.frame.contains(value.location) { session.start = plot.world(value.location); session.restart() }
                 })
             }.accessibilityLabel("Phase plane with direction arrows and integrated trajectory. Initial X and Y provide keyboard starting-point controls.")
             Text("Direction only · equal axis scales · open circle = initial point · filled circle = current point")
@@ -135,7 +140,7 @@ struct VectorFieldWorkspace: View {
                     .font(Design.metadata).foregroundStyle(Design.error)
             }
         }
-        .padding(24).padding(.trailing,inspectorVisible ? 328 : 0).padding(.bottom,56)
+        .padding(16).padding(.trailing,inspectorVisible ? 328 : 0)
         .task(id: session.isRunning) {
             var last = ProcessInfo.processInfo.systemUptime
             while session.isRunning && !Task.isCancelled {

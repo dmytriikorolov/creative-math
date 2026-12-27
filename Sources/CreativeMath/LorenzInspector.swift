@@ -16,7 +16,7 @@ struct LorenzInspector: View {
                 .font(Design.body).foregroundStyle(Design.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
-                Button(session.isPaused ? "Resume" : "Pause", systemImage: session.isPaused ? "play.fill" : "pause.fill") { session.isPaused.toggle() }
+                Button(session.isPaused ? "Run" : "Pause", systemImage: session.isPaused ? "play.fill" : "pause.fill") { session.isPaused.toggle() }
                     .accessibilityIdentifier("lorenzPause")
                 Button("Step", systemImage: "forward.end") { session.step() }
                     .help("Advance one fixed step (⌘])")

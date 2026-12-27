@@ -34,5 +34,7 @@ cat > "$app_path/Contents/Info.plist" <<'PLIST'
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST
+# The native About panel shows this build number for local releases.
+plutil -replace CFBundleVersion -string "$(date -u +%Y%m%d%H%M%S)" "$app_path/Contents/Info.plist"
 codesign --force --sign - "$app_path"
 printf '%s\n' "$app_path"

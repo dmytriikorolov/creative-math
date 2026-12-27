@@ -108,7 +108,7 @@ struct LorenzValidation {
         let finish = try require(gpu.queue.makeCommandBuffer())
         await complete(finish)
         await withCheckedContinuation { continuation in
-            completions.notify(queue: .global()) { continuation.resume() }
+            completions.notify(queue: .main) { continuation.resume() }
         }
         guard finish.status == .completed else { throw finish.error ?? LorenzError.resourceFailure }
         let elapsed = ProcessInfo.processInfo.systemUptime-start

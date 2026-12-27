@@ -13,7 +13,15 @@ public struct ObjectiveSample: Sendable {
     }
     public var minimumCurvature: Double {
         let a = hessian[0].x, b = hessian[0].y, d = hessian[1].y
-        return (a+d)/2-hypot((a-d)/2,b)
+        // Rationalize the small eigenvalue correction to avoid subtracting
+        // nearly equal large numbers. Scale the gap before taking the norm.
+        let low = min(a,d), high = max(a,d), magnitude = abs(b)
+        guard magnitude > 0 else { return low }
+        let gap = high - low
+        let halfGap = gap.isFinite ? gap/2 : high/2 - low/2
+        let scale = max(halfGap,magnitude)
+        let x = halfGap/scale, y = magnitude/scale
+        return low.addingProduct(-magnitude, y/(x + hypot(x,y)))
     }
 }
 
@@ -88,6 +96,13 @@ public struct OptimizationRecord: Sendable {
     public let stepSize: Double
     public let iteration: Int
     public let hessianShift: Double
+    /// Accepted point = previous point + acceptedAlpha * direction.
+    /// Momentum includes the learning rate in the direction itself.
+    public let direction: SIMD2<Double>?
+    public let acceptedAlpha: Double
+    public let backtracks: Int
+    public let momentumRestarted: Bool
+    public let newtonFallback: Bool
 }
 public enum OptimizationError: Error { case invalidConfiguration }
 
@@ -107,7 +122,8 @@ public struct OptimizationRun<Model: Objective2D>: Sendable {
             throw OptimizationError.invalidConfiguration
         }
         self.objective = objective; self.settings = settings
-        records = [OptimizationRecord(point: start,value: sample.value,gradientNorm: simd_length(sample.gradient),stepSize: 0,iteration: 0,hessianShift: 0)]
+        records = [OptimizationRecord(point: start,value: sample.value,gradientNorm: simd_length(sample.gradient),stepSize: 0,iteration: 0,hessianShift: 0,
+                                      direction: nil,acceptedAlpha: 0,backtracks: 0,momentumRestarted: false,newtonFallback: false)]
     }
     /// Preview from the same velocity and settings without copying the entire trace on append.
     fileprivate func nextPoint() -> SIMD2<Double>? {
@@ -126,10 +142,14 @@ public struct OptimizationRun<Model: Objective2D>: Sendable {
         }
         guard old.iteration < settings.maximumIterations else { status = .iterationLimit; return }
         var direction = -sample.gradient, shift = 0.0
+        var momentumRestarted = false, newtonFallback = false
         if settings.method == .momentum {
             // Heavy-ball displacement, restarted if it ceases to be a descent direction.
             direction = settings.momentum*velocity-settings.stepSize*sample.gradient
-            if dot(direction,sample.gradient) >= 0 { direction = -settings.stepSize*sample.gradient }
+            if dot(direction,sample.gradient) >= 0 {
+                momentumRestarted = true
+                direction = -settings.stepSize*sample.gradient
+            }
         } else if settings.method == .newton {
             // Shift the Hessian to positive definiteness before solving the 2×2 system.
             shift = max(0,1e-4-sample.minimumCurvature)
@@ -137,15 +157,16 @@ public struct OptimizationRun<Model: Objective2D>: Sendable {
             let determinant = a*d-b*b
             if determinant.isFinite && determinant > 1e-15 {
                 direction = SIMD2(-d*sample.gradient.x+b*sample.gradient.y,b*sample.gradient.x-a*sample.gradient.y)/determinant
-            }
+            } else { newtonFallback = true }
         }
         if settings.method == .newton && (!(0..<2).allSatisfy({ direction[$0].isFinite }) || dot(direction,sample.gradient) >= 0) {
             direction = -sample.gradient
+            newtonFallback = true
         }
         var alpha = settings.method == .momentum ? 1 : settings.stepSize
         let slope = dot(sample.gradient,direction)
         guard slope.isFinite, slope < 0 else { status = .numericalLimit; return }
-        for _ in 0..<48 {
+        for backtracks in 0..<48 {
             let point = old.point+alpha*direction
             if (0..<2).allSatisfy({ point[$0].isFinite && abs(point[$0]) <= 1e6 }) {
                 let next = objective.sample(at: point)
@@ -154,7 +175,9 @@ public struct OptimizationRun<Model: Objective2D>: Sendable {
                     velocity = point-old.point
                     records.append(OptimizationRecord(point: point,value: next.value,gradientNorm: simd_length(next.gradient),
                                                       stepSize: alpha*(settings.method == .momentum ? settings.stepSize : 1),
-                                                      iteration: old.iteration+1,hessianShift: shift))
+                                                      iteration: old.iteration+1,hessianShift: shift,
+                                                      direction: direction,acceptedAlpha: alpha,backtracks: backtracks,
+                                                      momentumRestarted: momentumRestarted,newtonFallback: newtonFallback))
                     status = .running
                     if current.gradientNorm <= settings.tolerance {
                         status = next.minimumCurvature < -1e-8 ? .nonminimum : .converged

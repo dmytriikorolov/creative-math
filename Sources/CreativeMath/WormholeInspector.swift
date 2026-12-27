@@ -14,7 +14,7 @@ struct WormholeInspector: View {
             Text("Balls follow the curved surface. Launches produce crossings or outward turns; variation changes only their initial conditions.")
                 .font(Design.body).foregroundStyle(Design.secondary).fixedSize(horizontal: false,vertical: true)
             HStack {
-                Button(session.isPaused ? "Resume" : "Pause",systemImage: session.isPaused ? "play.fill" : "pause.fill") { session.isPaused.toggle() }
+                Button(session.isPaused ? "Run" : "Pause",systemImage: session.isPaused ? "play.fill" : "pause.fill") { session.isPaused.toggle() }
                     .disabled(!session.canAdvance).accessibilityIdentifier("wormholePause")
                 Button("Step",systemImage: "forward.end") { session.step() }.disabled(!session.isPaused || !session.canAdvance)
                     .accessibilityIdentifier("wormholeStep")

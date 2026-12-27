@@ -12,7 +12,7 @@ struct GeodesicInspector: View {
             Text("A single particle follows the torus metric. The amber trail records its computed path; the surface grid shows coordinates.")
                 .font(Design.body).foregroundStyle(Design.secondary).fixedSize(horizontal: false,vertical: true)
             HStack {
-                Button(session.isPaused ? "Resume" : "Pause",systemImage: session.isPaused ? "play.fill" : "pause.fill") { session.isPaused.toggle() }
+                Button(session.isPaused ? "Run" : "Pause",systemImage: session.isPaused ? "play.fill" : "pause.fill") { session.isPaused.toggle() }
                     .accessibilityIdentifier("geodesicPause")
                 Button("Step",systemImage: "forward.end") { session.step() }.disabled(!session.isPaused)
                     .help("Advance exactly 1/240 s (⌘])").accessibilityIdentifier("geodesicStep")

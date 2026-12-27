@@ -13,7 +13,6 @@ final class WorkspaceUITests: XCTestCase {
         app.buttons["library.torusGeodesics"].click()
         XCTAssertTrue(app.buttons["geodesicPause"].waitForExistence(timeout: 5))
         app.buttons["geodesicPause"].click()
-        app.buttons["libraryToggle"].click()
         XCTAssertFalse(search.exists)
         XCTAssertTrue(app.buttons["geodesicStep"].isEnabled)
         app.buttons["librarySearchButton"].click()
@@ -27,6 +26,27 @@ final class WorkspaceUITests: XCTestCase {
         capture("Library beside paused workspace", app: app)
     }
 
+    func testOptimizationSearchAndPanelModes() {
+        let app = XCUIApplication()
+        app.launch()
+        let search = app.textFields["experimentSearch"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.click()
+        search.typeText("Rosenbrock")
+        XCTAssertFalse(app.buttons["library.lorenz"].exists)
+        app.buttons["library.optimization"].click()
+        XCTAssertFalse(search.exists)
+        XCTAssertTrue(app.buttons["optimizationStep"].waitForExistence(timeout: 5))
+        app.buttons["optimizationStep"].click()
+        app.buttons["floatInspector"].click()
+        app.buttons["dockInspector"].click()
+        app.buttons["presentationToggle"].click()
+        XCTAssertFalse(app.buttons["optimizationStep"].exists)
+        app.buttons["presentationToggle"].click()
+        XCTAssertTrue(app.buttons["optimizationStep"].isEnabled)
+        capture("Docked Optimization Lab", app: app)
+    }
+
     func testGalleryBlankAndInspector() {
         let app = XCUIApplication()
         app.launch()
@@ -34,6 +54,7 @@ final class WorkspaceUITests: XCTestCase {
         XCTAssertTrue(blank.waitForExistence(timeout: 5))
         capture("Gallery", app: app)
         blank.click()
+        app.buttons["floatInspector"].click()
         XCTAssertTrue(app.buttons["restorePlacement"].waitForExistence(timeout: 5))
         capture("Blank workspace", app: app)
         app.buttons["inspectorToggle"].click()
@@ -56,6 +77,7 @@ final class WorkspaceUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         app.buttons["blankScene"].click()
+        app.buttons["floatInspector"].click()
         let handle = app.descendants(matching: .any)["inspectorHandle"].firstMatch
         XCTAssertTrue(handle.waitForExistence(timeout: 5))
         app.buttons["restorePlacement"].click()
@@ -75,6 +97,7 @@ final class WorkspaceUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["blankScene"].waitForExistence(timeout: 5))
         app.buttons["blankScene"].click()
+        app.buttons["floatInspector"].click()
         XCTAssertTrue(handle.waitForExistence(timeout: 5))
         XCTAssertEqual(handle.frame.minX, moved.x, accuracy: 2)
         XCTAssertEqual(handle.frame.minY, moved.y, accuracy: 2)
@@ -86,6 +109,7 @@ final class WorkspaceUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["blankScene"].waitForExistence(timeout: 5))
         app.buttons["blankScene"].click()
+        app.buttons["floatInspector"].click()
         let panel = app.descendants(matching: .any)["sceneInspector"].firstMatch
         let header = app.descendants(matching: .any)["inspectorHandle"].firstMatch
         XCTAssertTrue(header.waitForExistence(timeout: 5))
@@ -107,6 +131,7 @@ final class WorkspaceUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["blankScene"].waitForExistence(timeout: 5))
         app.buttons["blankScene"].click()
+        app.buttons["floatInspector"].click()
         XCTAssertTrue(header.waitForExistence(timeout: 5))
         XCTAssertEqual(panel.frame.width, resized.width, accuracy: 2)
         XCTAssertEqual(panel.frame.height, resized.height, accuracy: 2)
@@ -225,6 +250,7 @@ final class WorkspaceUITests: XCTestCase {
         let preset = app.popUpButtons["surfacePreset"]
         XCTAssertTrue(preset.waitForExistence(timeout: 10))
         XCTAssertFalse(app.descendants(matching: .any)["renderFailure"].firstMatch.exists)
+        app.buttons["floatInspector"].click()
         let header = app.descendants(matching: .any)["inspectorHandle"].firstMatch
         header.doubleClick()
         let panel = app.descendants(matching: .any)["sceneInspector"].firstMatch
@@ -278,6 +304,7 @@ final class WorkspaceUITests: XCTestCase {
         app.buttons["geodesicRestart"].click()
         for _ in 0..<8 { step.click() }
         capture("Torus geodesic paused and stepped",app: app)
+        app.buttons["floatInspector"].click()
         let header = app.descendants(matching: .any)["inspectorHandle"].firstMatch
         header.doubleClick()
         let panel = app.descendants(matching: .any)["sceneInspector"].firstMatch
@@ -335,6 +362,7 @@ final class WorkspaceUITests: XCTestCase {
         let pause = app.buttons["wormholePause"], step = app.buttons["wormholeStep"]
         XCTAssertTrue(pause.waitForExistence(timeout: 10))
         XCTAssertFalse(app.descendants(matching: .any)["renderFailure"].firstMatch.exists)
+        app.buttons["floatInspector"].click()
         let header = app.descendants(matching: .any)["inspectorHandle"].firstMatch
         header.doubleClick()
         let panel = app.descendants(matching: .any)["sceneInspector"].firstMatch

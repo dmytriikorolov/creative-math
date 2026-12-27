@@ -133,3 +133,66 @@ import Testing
         #expect(run.status == .iterationLimit)
     }
 }
+
+@Test func curvatureRetainsSmallNegativeEigenvalue() throws {
+    struct SteepSaddle: Objective2D {
+        func sample(at p: SIMD2<Double>) -> ObjectiveSample {
+            ObjectiveSample(value: (1e18*p.y*p.y-p.x*p.x)/2,gradient: SIMD2(-p.x,1e18*p.y),
+                            hessian: simd_double2x2(diagonal: SIMD2(-1,1e18)))
+        }
+    }
+    var run = try OptimizationRun(objective: SteepSaddle(),start: .zero)
+    run.step()
+    #expect(run.status == .nonminimum)
+    var sample = SteepSaddle().sample(at: .zero)
+    sample.hessian = simd_double2x2(columns: (SIMD2(1,2e9),SIMD2(2e9,1e18)))
+    #expect(abs(sample.minimumCurvature + 3) < 1e-12)
+}
+
+@Test func lineSearchDiagnosticsReconstructAcceptedSteps() throws {
+    var settings = OptimizationSettings()
+    settings.stepSize = 1.5
+    for method in OptimizationMethod.allCases {
+        settings.method = method
+        var run = try OptimizationRun(objective: ObjectivePreset.quadratic,start: SIMD2(1,0),settings: settings)
+        #expect(run.current.direction == nil)
+        for _ in 0..<2 {
+            let from = run.current.point
+            run.step()
+            let record = run.current
+            let direction = try #require(record.direction)
+            #expect(from + record.acceptedAlpha * direction == record.point)
+            #expect(!record.newtonFallback)
+        }
+        #expect(run.current.momentumRestarted == (method == .momentum))
+    }
+    settings.method = .gradient
+    var ill = try OptimizationRun(objective: ObjectivePreset.illConditioned,start: SIMD2(0,1),settings: settings)
+    ill.step()
+    #expect(ill.current.backtracks == 7)
+    #expect(ill.current.acceptedAlpha == settings.stepSize/128)
+}
+
+@Test func gridHandlesExtremeFiniteBoundsAndExactEndpoints() throws {
+    struct Wide: Objective2D {
+        func sample(at p: SIMD2<Double>) -> ObjectiveSample {
+            ObjectiveSample(value: p.x,gradient: SIMD2(1,0),hessian: simd_double2x2(diagonal: .zero))
+        }
+    }
+    let limit = Double.greatestFiniteMagnitude
+    let domain = PlanarDomain(minimum: SIMD2(-limit/2,-1),maximum: SIMD2(limit/2,1))
+    let grid = try ObjectiveGrid(objective: Wide(),domain: domain,resolution: 9)
+    #expect(grid.values.first == domain.minimum.x)
+    #expect(grid.values.last == domain.maximum.x)
+    #expect(grid.contours.allSatisfy { domain.contains($0.a) && domain.contains($0.b) })
+    struct Jump: Objective2D {
+        func sample(at p: SIMD2<Double>) -> ObjectiveSample {
+            ObjectiveSample(value: p.x < 0 ? -Double.greatestFiniteMagnitude : Double.greatestFiniteMagnitude,
+                            gradient: .zero,hessian: simd_double2x2(diagonal: .zero))
+        }
+    }
+    let jump = try ObjectiveGrid(objective: Jump(),domain: PlanarDomain(),resolution: 8)
+    #expect(jump.normalized(-limit) == 0 && jump.normalized(0) == 0.5 && jump.normalized(limit) == 1)
+    #expect(jump.levels.allSatisfy { $0.isFinite })
+    #expect(!jump.contours.isEmpty && jump.contours.allSatisfy { jump.domain.contains($0.a) && jump.domain.contains($0.b) })
+}

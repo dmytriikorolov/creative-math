@@ -55,7 +55,7 @@ struct LorenzCommands: Commands {
     @FocusedValue(\.planarSession) private var planar
     var body: some Commands {
         CommandMenu("Simulation") {
-            Button(planar.map { $0.isRunning ? "Pause" : "Run" } ?? ((geodesic?.isPaused ?? session?.isPaused) == true ? "Resume" : "Pause")) {
+            Button(planar.map { $0.isRunning ? "Pause" : "Run" } ?? ((geodesic?.isPaused ?? session?.isPaused) == true ? "Run" : "Pause")) {
                 if let planar { planar.isRunning.toggle() }
                 else if let geodesic { geodesic.isPaused.toggle() } else { session?.isPaused.toggle() }
             }
@@ -64,7 +64,7 @@ struct LorenzCommands: Commands {
             Button("Step") { if let planar { planar.step() } else if let geodesic { geodesic.step() } else { session?.step() } }
                 .keyboardShortcut("]", modifiers: .command)
                 .disabled(planar.map { $0.isRunning || !$0.canStep } ?? (geodesic?.canAdvance == false || (geodesic?.isPaused ?? session?.isPaused) != true || session?.failure != nil || geodesic?.surface.failure != nil))
-            Button(geodesic == nil ? "Reset Simulation" : "Restart Simulation") { if let planar { planar.restart() } else if let geodesic { geodesic.restart() } else { session?.reset() } }
+            Button("Restart Simulation") { if let planar { planar.restart() } else if let geodesic { geodesic.restart() } else { session?.reset() } }
                 .keyboardShortcut("r", modifiers: .command)
                 .disabled(planar == nil && geodesic == nil && (session == nil || session?.failure != nil))
         }
