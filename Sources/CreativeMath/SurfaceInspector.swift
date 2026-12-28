@@ -15,8 +15,6 @@ struct SurfaceInspector: View {
                 ForEach(SurfaceStyle.allCases) { Text($0.title).tag($0) }
             }
             .accessibilityIdentifier("surfaceStyle")
-            Button("Reset Camera", systemImage: "viewfinder") { session.resetCamera() }
-                .accessibilityIdentifier("surfaceCameraReset")
             Button("Restore Preset Defaults") { session.select(session.preset) }
                 .accessibilityIdentifier("surfaceRestoreDefaults")
             if session.preset == .wormhole {
@@ -45,7 +43,7 @@ struct SurfaceInspector: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("surfaceCameraHelp")
         }
-        .buttonStyle(.bordered).controlSize(.large)
+        .buttonStyle(.bordered).controlSize(.regular)
         .disabled(session.failure != nil)
     }
 }
@@ -56,7 +54,7 @@ struct SurfaceGalleryStudy: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Surfaces / Wormhole and Torus").font(Design.title).accessibilityAddTraits(.isHeader)
+                Text("Parametric surfaces").font(Design.title).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Picker("Surface preview", selection: Binding(get: { preview.preset }, set: { preview.select($0) })) {
                     ForEach(SurfacePreset.allCases) { Text($0.title).tag($0) }
@@ -65,7 +63,7 @@ struct SurfaceGalleryStudy: View {
                 .accessibilityIdentifier("gallerySurfacePreset")
             }
             SurfaceViewport(session: preview, revision: preview.revision)
-                .frame(height: 360).overlay(Rectangle().strokeBorder(Design.border))
+                .frame(height: 360)
                 .allowsHitTesting(false)
             if let failure = preview.failure { Text(failure).font(Design.body).foregroundStyle(Design.secondary) }
             HStack(alignment: .top, spacing: 24) {
@@ -74,7 +72,7 @@ struct SurfaceGalleryStudy: View {
                 Spacer(minLength: 16)
                 VStack(alignment: .trailing, spacing: 8) {
                     Button("Open \(preview.preset.title)", systemImage: "arrow.right") { open(preview.preset) }
-                        .buttonStyle(.borderedProminent).controlSize(.large)
+                        .buttonStyle(.borderless).controlSize(.regular)
                         .accessibilityIdentifier("openSurface")
 
                 }

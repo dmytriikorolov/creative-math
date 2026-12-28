@@ -13,16 +13,6 @@ struct WormholeInspector: View {
             Text("Wormhole / Compare starting positions").font(Design.section)
             Text("Balls follow the curved surface. Launches produce crossings or outward turns; variation changes only their initial conditions.")
                 .font(Design.body).foregroundStyle(Design.secondary).fixedSize(horizontal: false,vertical: true)
-            HStack {
-                Button(session.isPaused ? "Run" : "Pause",systemImage: session.isPaused ? "play.fill" : "pause.fill") { session.isPaused.toggle() }
-                    .disabled(!session.canAdvance).accessibilityIdentifier("wormholePause")
-                Button("Step",systemImage: "forward.end") { session.step() }.disabled(!session.isPaused || !session.canAdvance)
-                    .accessibilityIdentifier("wormholeStep")
-            }
-            HStack {
-                Button("Restart",systemImage: "arrow.counterclockwise") { session.restart() }.accessibilityIdentifier("wormholeRestart")
-                Button("Camera",systemImage: "viewfinder") { session.resetCamera() }.accessibilityLabel("Reset Camera").accessibilityIdentifier("wormholeCameraReset")
-            }
             Button("Restore Preset Defaults") { session.restoreDefaults(); count = 13; rowX = -18; center = 0; width = 9.6 }.accessibilityIdentifier("wormholeDefaults")
             Picker("Selected ball",selection: Binding(get: { session.selectedBall },set: { session.selectBall($0) })) {
                 ForEach(session.beam.starts.indices,id: \.self) { Text("Ball \($0+1)").tag($0) }
@@ -98,7 +88,7 @@ struct WormholeInspector: View {
             Text((session.roundedReturnEdge ? "The +X edge joins the sheets. Balls disappear four units beyond the other three open sides." : "Balls and trails disappear four units beyond the grid. Remaining balls keep moving. Hiding the lower sheet keeps its balls simulated.")+"\nDrag to orbit · Shift-drag to pan · Scroll/pinch to zoom · ⌘0 resets camera")
                 .font(Design.body).foregroundStyle(Design.secondary).fixedSize(horizontal: false,vertical: true).accessibilityIdentifier("wormholeCameraHelp")
         }
-        .buttonStyle(.bordered).controlSize(.large)
+        .buttonStyle(.bordered).controlSize(.regular)
         .onAppear {
             let starts = session.beam.starts
             count = Double(starts.count); rowX = starts[0].x
@@ -114,15 +104,15 @@ struct WormholeGalleryStudy: View {
     @State private var preview = WormholeSession(preview: true)
     var body: some View {
         VStack(alignment: .leading,spacing: 24) {
-            Text("Wormhole / Where do different starts lead?").font(Design.title).accessibilityAddTraits(.isHeader)
+            Text("Paths through a wormhole").font(Design.title).accessibilityAddTraits(.isHeader)
             SurfaceViewport(session: preview.surface,revision: preview.revision,geodesic: preview)
-                .frame(height: 360).overlay(Rectangle().strokeBorder(Design.border)).allowsHitTesting(false)
+                .frame(height: 360).allowsHitTesting(false)
             if let failure = preview.surface.failure { Text(failure).font(Design.body).foregroundStyle(Design.secondary) }
             HStack(alignment: .top,spacing: 24) {
-                Text("A parallel row of balls approaches the original funnel. Compare paths that bend away with paths that pass through. Preview shows 24 units of actual integration, paused.")
+                Text("A parallel row of balls approaches the original funnel. Compare paths that bend away with paths that pass through.")
                     .font(Design.body).foregroundStyle(Design.secondary).fixedSize(horizontal: false,vertical: true)
                 Spacer(minLength: 16)
-                Button("Open Wormhole",systemImage: "arrow.right",action: open).buttonStyle(.borderedProminent).controlSize(.large).accessibilityIdentifier("openWormholeGeodesics")
+                Button("Open Wormhole",systemImage: "arrow.right",action: open).buttonStyle(.borderless).controlSize(.regular).accessibilityIdentifier("openWormholeGeodesics")
             }
         }
     }

@@ -1,16 +1,25 @@
 import SwiftUI
 import WorkspaceCore
+import UniformTypeIdentifiers
 
 struct WorkspaceView: View {
-    @State private var scene: WorkspaceScene?
-    @State private var libraryVisible = true
+    @State private var scene: WorkspaceScene? = .lorenz
+    @State private var previousScene = WorkspaceScene.lorenz
+    @State private var research = false
+    @State private var benchOpen = true
+    @State private var libraryVisible = false
+    @State private var hoveredEntry: String?
     @State private var librarySearch = ""
     @State private var libraryCategory = LibraryCategory.all
     @FocusState private var librarySearchFocused: Bool
-    @State private var inspectorVisible = true
+    @State private var inspectorVisible = false
     @State private var floatingInspector = false
     @State private var preferLibrary = false
     @State private var presenting = false
+    @State private var export: TraceFile?
+    @State private var saving = false
+    @State private var exporting = false
+    @State private var exportError: String?
     @State private var renderFailure: String?
     @State private var lorenz = LorenzSession()
     @State private var surface = SurfaceSession()
@@ -34,21 +43,38 @@ struct WorkspaceView: View {
         return nil
     }
     var body: some View {
-        GeometryReader { geometry in
-            layout(compact: geometry.size.width < 1120)
-        }
-        .frame(minWidth: 900, minHeight: 600)
-        .background(Design.canvas)
-        .foregroundStyle(Design.primary)
-        .focusedSceneValue(\.planarSession, activePlanar)
-        .focusedSceneValue(\.lorenzSession, scene == .lorenz ? lorenz : nil)
-        .focusedSceneValue(\.surfaceSession, scene == .surface ? surface : activeMotion?.surface)
-        .focusedSceneValue(\.geodesicSession, activeMotion)
+        layout
+            .frame(minWidth: 900, minHeight: 600)
+            .background(Design.canvas)
+            .foregroundStyle(Design.primary)
+            .fileExporter(isPresented: $saving, document: export, contentType: .commaSeparatedText,
+                          defaultFilename: scene?.title ?? "Trace") { result in
+                if case .failure(let error) = result { exportError = error.localizedDescription }
+                export = nil
+            }
+            .alert("Export unavailable", isPresented: Binding(get: { exportError != nil }, set: { if !$0 { exportError = nil } })) {
+                Button("OK") { exportError = nil }
+            } message: { Text(exportError ?? "") }
+            .focusedSceneValue(\.planarSession, activePlanar)
+            .focusedSceneValue(\.lorenzSession, scene == .lorenz ? lorenz : nil)
+            .focusedSceneValue(\.surfaceSession, scene == .surface ? surface : activeMotion?.surface)
+            .focusedSceneValue(\.geodesicSession, activeMotion)
     }
 
-    private func layout(compact: Bool) -> some View {
+    private var currentFailure: String? {
+        switch scene {
+        case .optimization: optimization.failure
+        case .vectorFields: vectors.failure
+        case .lorenz: lorenz.failure
+        case .surface: surface.failure
+        case .torusGeodesics, .wormholeGeodesics: activeMotion?.surface.failure
+        default: renderFailure
+        }
+    }
+
+    private var layout: some View {
         // Keep sidebar preferences intact across resize and presentation.
-        let exclusive = compact && scene != nil && libraryVisible && inspectorVisible
+        let exclusive = scene != nil && libraryVisible && inspectorVisible
         let showLibrary = !presenting && libraryVisible && (!exclusive || preferLibrary)
         let showInspector = !presenting && inspectorVisible && (!exclusive || !preferLibrary)
         return HStack(spacing: 0) {
@@ -57,7 +83,7 @@ struct WorkspaceView: View {
                 Rectangle().fill(Design.border).frame(width: 1)
             }
             VStack(spacing: 0) {
-                if let failure = renderFailure ?? activeMotion?.surface.failure ?? (scene == .lorenz ? lorenz.failure : (scene == .surface ? surface.failure : nil)) {
+                if let failure = currentFailure {
                     HStack {
                         Image(systemName: "exclamationmark.triangle")
                         Text(failure)
@@ -70,7 +96,14 @@ struct WorkspaceView: View {
                     .accessibilityIdentifier("renderFailure")
                 }
                 if let scene {
+                    if research && !presenting {
+                        researchHeading(scene)
+                    }
                     workspace(scene, showFloating: showInspector && floatingInspector)
+                    transport(scene)
+                    if !presenting && benchOpen && scene != .blank && scene != .triangle {
+                        workbench(scene)
+                    }
                 } else {
                     gallery
                 }
@@ -90,55 +123,108 @@ struct WorkspaceView: View {
     @ToolbarContentBuilder
     private func workspaceToolbar(showLibrary: Bool, showInspector: Bool) -> some ToolbarContent {
         ToolbarItemGroup(placement: .navigation) {
-            Button {
-                presenting = false
-                preferLibrary = true
-                libraryVisible = !showLibrary
-            } label: {
-                Label(showLibrary ? "Hide Library" : "Show Library", systemImage: "sidebar.left")
+            if !presenting {
+                Button {
+                    presenting = false
+                    preferLibrary = true
+                    libraryVisible = !showLibrary
+                } label: {
+                    Label(showLibrary ? "Hide Library" : "Show Library", systemImage: "sidebar.left")
+                }
+                .keyboardShortcut("l", modifiers: [.command, .shift])
+                .accessibilityIdentifier("libraryToggle")
+                Button {
+                    presenting = false
+                    preferLibrary = true
+                    libraryVisible = true
+                    librarySearchFocused = true
+                } label: {
+                    Label("Search Experiments", systemImage: "magnifyingglass")
+                }
+                .keyboardShortcut("l", modifiers: .command)
+                .accessibilityIdentifier("librarySearchButton")
             }
-            .keyboardShortcut("l", modifiers: [.command, .shift])
-            .accessibilityIdentifier("libraryToggle")
-            Button {
-                presenting = false
-                preferLibrary = true
-                libraryVisible = true
-                librarySearchFocused = true
-            } label: {
-                Label("Search Experiments", systemImage: "magnifyingglass")
-            }
-            .keyboardShortcut("l", modifiers: .command)
-            .accessibilityIdentifier("librarySearchButton")
         }
         ToolbarItemGroup(placement: .primaryAction) {
-            if scene != nil {
-                Button {
-                    presenting = false
-                    self.scene = nil
-                } label: {
-                    Label("Browse Previews", systemImage: "square.grid.2x2")
+            if let scene {
+                if !presenting {
+                    Button {
+                        presenting = false
+                        previousScene = scene
+                        libraryVisible = false
+                        self.scene = nil
+                    } label: {
+                        Label("Explore", systemImage: "square.grid.2x2").labelStyle(.titleAndIcon)
+                    }
+                    .keyboardShortcut("g", modifiers: .command)
+                    .accessibilityIdentifier("galleryButton")
+                    Picker("Workspace", selection: Binding(
+                        get: { research && !presenting },
+                        set: { research = $0; presenting = false; benchOpen = true }
+                    )) {
+                        Text("Studio").tag(false)
+                        Text("Research").tag(true)
+                    }
+                    .pickerStyle(.segmented).labelsHidden()
+                    if scene == .lorenz || activePlanar != nil {
+                        Button("Export CSV", systemImage: "square.and.arrow.up") {
+                            Task { await exportTrace(scene) }
+                        }
+                        .help(scene == .lorenz ? "Pause to export trajectory 1 as CSV" : "Export computed history as CSV")
+                        .disabled(exporting || (scene == .lorenz && !lorenz.isPaused))
+                    }
+                    Button {
+                        presenting = false
+                        preferLibrary = false
+                        inspectorVisible = !showInspector
+                    } label: {
+                        Label(showInspector ? "Hide Inspector" : "Show Inspector", systemImage: "sidebar.right")
+                    }
+                    .keyboardShortcut("i", modifiers: .command)
+                    .accessibilityIdentifier("inspectorToggle")
                 }
-                .keyboardShortcut("g", modifiers: .command)
-                .accessibilityIdentifier("galleryButton")
-                Button {
-                    presenting = false
-                    preferLibrary = false
-                    inspectorVisible = !showInspector
-                } label: {
-                    Label(showInspector ? "Hide Inspector" : "Show Inspector", systemImage: "sidebar.right")
-                }
-                .keyboardShortcut("i", modifiers: .command)
-                .accessibilityIdentifier("inspectorToggle")
                 Button {
                     presenting.toggle()
                 } label: {
-                    Label(presenting ? "Exit Presentation" : "Present Canvas",
+                    Label(presenting ? "Exit Focus" : "Focus",
                           systemImage: presenting ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
                 }
                 .keyboardShortcut("f", modifiers: [.command, .shift])
                 .accessibilityIdentifier("presentationToggle")
+            } else {
+                Button("Return to Studio", systemImage: "arrow.right") { research = false; open(previousScene) }
             }
         }
+    }
+
+    private func exportTrace(_ scene: WorkspaceScene) async {
+        exporting = true
+        defer { exporting = false }
+        let csv: String
+        if scene == .optimization, let run = optimization.run {
+            csv = "iteration,x,y,objective,gradient_norm,step_size\n" + run.records.map { r in
+                let step = r.iteration == 0 ? "" : String(r.stepSize)
+                return "\(r.iteration),\(r.point.x),\(r.point.y),\(r.value),\(r.gradientNorm),\(step)\n"
+            }.joined()
+        } else if scene == .vectorFields, let run = vectors.run {
+            csv = "time,x,y\n" + run.history.map { "\($0.time),\($0.point.x),\($0.point.y)\n" }.joined()
+        } else if scene == .lorenz {
+            let revision = lorenz.revision
+            guard let samples = try? await lorenz.sampleTrail?(), revision == lorenz.revision else {
+                exportError = "Pause and wait for the frame to finish, then try again."
+                return
+            }
+            csv = "relative_time,x,y,z\n" + samples.enumerated().map { index, p in
+                let t = Double(index + 1 - samples.count) * LorenzConfiguration.timestep
+                return "\(t),\(p.x),\(p.y),\(p.z)\n"
+            }.joined()
+        } else {
+            exportError = "No computed history is available."
+            return
+        }
+        guard self.scene == scene else { return }
+        export = TraceFile(data: Data(csv.utf8))
+        saving = true
     }
 
     private var experimentLibrary: some View {
@@ -161,7 +247,7 @@ struct WorkspaceView: View {
                             $0.category == category && (libraryCategory == .all || libraryCategory == category) && $0.matches(librarySearch)
                         }
                         if !entries.isEmpty {
-                            Text(category.rawValue.uppercased()).font(Design.metadata)
+                            Text(category.rawValue).font(Design.metadata)
                                 .foregroundStyle(Design.secondary).padding(.top, 16).padding(.bottom, 4)
                             ForEach(entries) { entry in
                                 Button {
@@ -174,7 +260,8 @@ struct WorkspaceView: View {
                                     }
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(8)
-                                    .background(isSelected(entry) ? Design.elevated : Color.clear)
+                                    .background(isSelected(entry) ? Design.selected : hoveredEntry == entry.id ? Design.hover : Color.clear)
+                                    .onHover { inside in hoveredEntry = inside ? entry.id : nil }
                                     .overlay(alignment: .leading) {
                                         if isSelected(entry) { Rectangle().fill(Design.accent).frame(width: 2) }
                                     }
@@ -201,8 +288,6 @@ struct WorkspaceView: View {
             Rectangle().fill(Design.border).frame(height: 1)
             Button("Blank Scene", systemImage: "plus") { open(.blank) }
                 .accessibilityIdentifier("library.blank")
-            Button("Browse live previews", systemImage: "square.grid.2x2") { scene = nil }
-                .accessibilityIdentifier("libraryPreviews")
             Text("⌘L Search · ⇧⌘L Hide library").font(Design.metadata).foregroundStyle(Design.secondary)
         }
         .padding(16)
@@ -222,25 +307,35 @@ struct WorkspaceView: View {
                 VStack(alignment: .leading, spacing: 32) {
                     HStack(alignment: .center, spacing: 24) {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Studies").font(Design.title)
+                            Text("Explore").font(Design.title)
                                 .accessibilityAddTraits(.isHeader)
-                            Text("Explore a study or begin with an empty canvas.")
-                                .font(Design.body).foregroundStyle(Design.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 16)
                         Button("Blank Scene", systemImage: "plus") { open(.blank) }
                             .buttonStyle(.bordered)
-                            .controlSize(.large)
+                            .controlSize(.regular)
                             .keyboardShortcut("n", modifiers: .command)
                             .accessibilityIdentifier("blankScene")
                     }
                     Rectangle().fill(Design.border).frame(height: 1)
+                    Text("Dynamical systems").font(Design.section).foregroundStyle(Design.secondary)
                     LorenzGalleryStudy { preset in
                         lorenz.select(preset)
                         open(.lorenz)
                     }
                     Rectangle().fill(Design.border).frame(height: 1)
+                    AtlasPlane(optimization: false) {
+                        vectors.select(.vanDerPol)
+                        open(.vectorFields)
+                    }
+                    Divider()
+                    Text("Optimization").font(Design.section).foregroundStyle(Design.secondary)
+                    AtlasPlane(optimization: true) {
+                        optimization.select(.rosenbrock)
+                        open(.optimization)
+                    }
+                    Divider()
+                    Text("Geometry").font(Design.section).foregroundStyle(Design.secondary)
                     SurfaceGalleryStudy { preset in
                         surface.select(preset)
                         open(.surface)
@@ -280,7 +375,6 @@ struct WorkspaceView: View {
         Button { open(.triangle) } label: {
             MetalViewport(scene: .triangle, onFailure: reportFailure)
                 .aspectRatio(8 / 5, contentMode: .fit)
-                .overlay(Rectangle().strokeBorder(Design.border))
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
@@ -292,7 +386,6 @@ struct WorkspaceView: View {
     private var studyDetails: some View {
         VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 12) {
-                Text("01 / GEOMETRY").font(Design.numeric).foregroundStyle(Design.secondary)
                 Text("Triangle Study").font(Design.title)
                     .accessibilityAddTraits(.isHeader)
                 Text("A single triangle, defined by three vertices. A study in shape and proportion.")
@@ -301,8 +394,8 @@ struct WorkspaceView: View {
             }
             Text("3 vertices · 1 triangle").font(Design.numeric).foregroundStyle(Design.secondary)
             Button("Open Study", systemImage: "arrow.right") { open(.triangle) }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .buttonStyle(.borderless)
+                .controlSize(.regular)
                 .accessibilityLabel("Open Triangle Study")
                 .accessibilityIdentifier("trianglePreset")
         }
@@ -329,19 +422,21 @@ struct WorkspaceView: View {
                 } else {
                     MetalViewport(scene: scene, onFailure: reportFailure)
                 }
-                if !presenting && scene != .optimization && scene != .vectorFields {
-                    VStack {
-                        Spacer()
-                        HStack(alignment: .bottom) {
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text(caption(scene).0).font(Design.metadata)
-                                Text(caption(scene).1).font(Design.body).foregroundStyle(Design.secondary)
-                            }
-                            Spacer()
-                        }
+                if presenting && scene != .lorenz && scene != .optimization && scene != .vectorFields {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(scene == .surface ? surface.preset.title : scene.title).font(Design.title)
+                        Text(scene == .surface ? surface.parameters.formula : caption(scene))
+                            .font(Design.body).foregroundStyle(Design.secondary)
+                    }.padding(24).allowsHitTesting(false)
+                }
+                if scene == .lorenz && presenting {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(scene.title).font(Design.title)
+                        Text("ẋ = σ(y − x)\nẏ = x(ρ − z) − y\nż = xy − βz")
+                            .font(Design.equation).lineSpacing(4)
+                        Text(caption(scene)).font(Design.numeric).foregroundStyle(Design.secondary)
                     }
-                    .padding(24)
-                    .allowsHitTesting(false)
+                    .padding(32).allowsHitTesting(false)
                 }
                 if showFloating {
                     let frame = panelFrame(in: geometry.size)
@@ -362,17 +457,142 @@ struct WorkspaceView: View {
         .accessibilityIdentifier("workspace")
     }
 
-    private func caption(_ scene: WorkspaceScene) -> (String,String) {
+    private func transport(_ scene: WorkspaceScene) -> some View {
+        let planar = activePlanar
+        let motion = activeMotion
+        let paused = planar.map { !$0.isRunning } ?? motion?.isPaused ?? lorenz.isPaused
+        let enabled = planar?.canStep ?? motion.map { $0.canAdvance && $0.surface.failure == nil } ?? (lorenz.failure == nil)
+        let key = scene == .torusGeodesics ? "geodesic" : scene == .wormholeGeodesics ? "wormhole" : scene == .vectorFields ? "vector" : scene.rawValue
+        return HStack(spacing: 16) {
+            if !presenting && !research {
+                Text(scene == .surface ? surface.preset.title : scene.title).font(Design.section).lineLimit(1)
+                if scene == .lorenz {
+                    Image(systemName: "chevron.right").font(Design.metadata).foregroundStyle(Design.secondary)
+                    Menu(lorenz.preset.title) {
+                        ForEach(LorenzPreset.allCases) { preset in
+                            Button(preset.title) { lorenz.select(preset) }
+                        }
+                    }.fixedSize().help("Choose appearance and restore preset defaults")
+                }
+            }
+            Spacer(minLength: 0)
+            if planar != nil || motion != nil || scene == .lorenz {
+                Button("Restart", systemImage: "arrow.counterclockwise") {
+                    if let planar { planar.restart() }
+                    else if let motion { motion.restart() }
+                    else { lorenz.reset() }
+                }.accessibilityIdentifier(scene == .lorenz ? "lorenzReset" : key + "Restart").help("Restart (⌘R)")
+                Button(paused ? "Play" : "Pause", systemImage: paused ? "play.fill" : "pause.fill") {
+                    if let planar { planar.isRunning.toggle() }
+                    else if let motion { motion.isPaused.toggle() }
+                    else { lorenz.isPaused.toggle() }
+                }.disabled(!enabled).accessibilityIdentifier(key + (planar == nil ? "Pause" : "Run")).help("Play or pause (Space)")
+                Button("Step", systemImage: "forward.end.fill") {
+                    if let planar { planar.step() }
+                    else if let motion { motion.step() }
+                    else { lorenz.step() }
+                }.disabled(!paused || !enabled).accessibilityIdentifier(key + "Step").help("Single step (⌘])")
+            }
+            if scene == .lorenz {
+                LorenzClock(session: lorenz)
+                Menu("\(lorenz.speed.formatted())×") {
+                    ForEach([0.125, 0.25, 0.5, 1, 2, 4], id: \.self) { rate in
+                        Button("\(rate.formatted())×") { lorenz.speed = rate }
+                    }
+                }.fixedSize().help("Playback speed")
+            } else if scene == .optimization, let run = optimization.run {
+                Menu("\(optimization.speed.formatted())×") {
+                    ForEach(OptimizationPlayback.speeds, id: \.self) { rate in
+                        Button("\(rate.formatted())×") { optimization.speed = rate }
+                    }
+                }.fixedSize().help("Playback speed")
+                Text("k = \(run.current.iteration)").font(Design.numeric)
+                Text(run.status == .running && !optimization.isRunning ? "Paused" : run.status.rawValue)
+            } else if motion != nil {
+                let torus = scene == .torusGeodesics
+                let speed = torus ? geodesic.playbackRate : wormhole.playbackRate
+                Menu("\(speed.formatted())×") {
+                    ForEach([0.125, 0.25, 0.5, 1, 2, 4], id: \.self) { rate in
+                        Button("\(rate.formatted())×") {
+                            if torus { geodesic.playbackRate = rate } else { wormhole.playbackRate = rate }
+                        }
+                    }
+                }.fixedSize().help("Playback speed")
+            }
+            Spacer(minLength: 0)
+            if motion != nil || scene == .lorenz || scene == .surface {
+                Button("Reset camera", systemImage: "viewfinder") {
+                    if let motion { motion.resetCamera() }
+                    else if scene == .surface { surface.resetCamera() }
+                    else { lorenz.resetCamera() }
+                }.help("Reset camera (⌘0)").accessibilityIdentifier(scene == .lorenz ? "cameraReset" : key + "CameraReset")
+            }
+            if !presenting && scene != .triangle && scene != .blank {
+                Button("Workbench", systemImage: benchOpen ? "chevron.down" : "chevron.up") { benchOpen.toggle() }
+                    .keyboardShortcut("b", modifiers: .command).help("Toggle workbench (⌘B)")
+                    .accessibilityIdentifier("workbenchToggle")
+            }
+        }
+        .buttonStyle(.borderless).labelStyle(.iconOnly).font(Design.body).controlSize(.regular)
+        .padding(.horizontal, 24).frame(height: 40)
+        .background(presenting ? Design.canvas : Design.toolbar)
+    }
+
+    private func researchHeading(_ scene: WorkspaceScene) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 24) {
+            Text(scene.title).font(Design.title)
+            if scene == .lorenz {
+                Text("ẋ = σ(y − x)     ẏ = x(ρ − z) − y     ż = xy − βz").font(Design.equation)
+            } else {
+                Text(scene == .surface ? surface.parameters.formula : caption(scene)).font(Design.body).foregroundStyle(Design.secondary)
+            }
+            Spacer()
+        }.padding(.horizontal, 24).padding(.vertical, 12)
+    }
+
+    @ViewBuilder private func workbench(_ scene: WorkspaceScene) -> some View {
+        HStack(spacing: 24) {
+            if scene == .lorenz {
+                LorenzBench(session: lorenz, research: research)
+            } else if scene == .optimization {
+                OptimizationBench(session: optimization, research: research)
+            } else if scene == .vectorFields {
+                VectorBench(session: vectors, research: research)
+            } else {
+                if scene == .torusGeodesics && research {
+                    Toggle("Follow particle", isOn: Binding(get: { geodesic.isFollowing }, set: { geodesic.isFollowing = $0 }))
+                } else if scene == .wormholeGeodesics && research {
+                    Picker("Ball", selection: Binding(get: { wormhole.selectedBall }, set: { wormhole.selectBall($0) })) {
+                        ForEach(wormhole.beam.starts.indices, id: \.self) { Text("\($0 + 1)").tag($0) }
+                    }.fixedSize()
+                } else if scene == .surface {
+                    Picker("Surface", selection: Binding(get: { surface.preset }, set: { surface.select($0) })) {
+                        ForEach(SurfacePreset.allCases) { Text($0.title).tag($0) }
+                    }.fixedSize()
+                }
+                Text(scene == .torusGeodesics ? geodesic.diagnostics : scene == .wormholeGeodesics ? wormhole.diagnostics : caption(scene))
+                    .font(Design.numeric)
+                Spacer()
+                Button("Configure", systemImage: "slider.horizontal.3") {
+                    preferLibrary = false
+                    inspectorVisible = true
+                }
+            }
+        }
+        .padding(.horizontal, 24).padding(.vertical, 12)
+        .frame(maxWidth: .infinity).background(Design.surface)
+    }
+
+    private func caption(_ scene: WorkspaceScene) -> String {
         switch scene {
-        case .vectorFields: ("VECTOR FIELDS / PHASE PLANE", "Fixed-step integration · Double precision")
-        case .optimization: ("OPTIMIZATION / LOCAL METHODS", "Discrete iterations · Double precision · safeguarded steps")
-        case .wormholeGeodesics:
-            ("WORMHOLE / STARTING-POSITION COMPARISON",wormhole.summary)
-        case .torusGeodesics: ("TORUS / GEODESICS","Metric-driven motion · RK4 · Δt = 1/240 s")
-        case .surface: ("SURFACE / \(surface.preset.title.uppercased())","\(surface.style.title) · u × v parameter grid")
-        case .lorenz: ("LORENZ / \(lorenz.preset.title.uppercased())","σ = \(lorenz.configuration.parameters.sigma.formatted()) · ρ = \(lorenz.configuration.parameters.rho.formatted()) · β = \(lorenz.configuration.parameters.beta.formatted())")
-        case .triangle: ("01 / TRIANGLE STUDY","Three vertices. One surface.")
-        case .blank: ("00 / BLANK SCENE","An empty canvas.")
+        case .vectorFields: "Fixed-step integration · Double precision"
+        case .optimization: "Discrete iterations · Double precision · safeguarded steps"
+        case .wormholeGeodesics: wormhole.summary
+        case .torusGeodesics: "Metric-driven motion · RK4 · Δt = 1/240 s"
+        case .surface: "\(surface.style.title) · u × v parameter grid"
+        case .lorenz: "σ = \(lorenz.configuration.parameters.sigma.formatted()) · ρ = \(lorenz.configuration.parameters.rho.formatted()) · β = \(lorenz.configuration.parameters.beta.formatted())"
+        case .triangle: "Three vertices. One surface."
+        case .blank: "An empty canvas."
         }
     }
 
@@ -506,7 +726,7 @@ struct WorkspaceView: View {
                         store(PanelPlacement.constrained(CGRect(origin: origin, size: frame.size), in: size))
                     }
                     .buttonStyle(.bordered)
-                    .controlSize(.large)
+                    .controlSize(.regular)
                     .accessibilityIdentifier("restorePlacement")
                 }
                 .font(Design.body)
@@ -595,7 +815,8 @@ struct WorkspaceView: View {
         self.scene = scene
         preferLibrary = false
         presenting = false
-        inspectorVisible = true
+        inspectorVisible = scene == .blank
+        benchOpen = true
     }
 
     private func reportFailure(_ message: String) { renderFailure = message }
@@ -644,4 +865,60 @@ private struct LibraryExperiment: Identifiable {
         Self(id: "torus", title: "Torus Surface", detail: "Parametric ring · coordinates", category: .geometry, scene: .surface, surface: .torus),
         Self(id: "triangle", title: "Triangle Study", detail: "Three vertices · one surface", category: .geometry, scene: .triangle)
     ]
+}
+
+// These short runs belong to Explore. Opening a study always starts at its
+// initial point, independent of how far the preview was advanced.
+private struct AtlasPlane: View {
+    let optimization: Bool
+    let open: () -> Void
+    @State private var method: OptimizationSession?
+    @State private var field: VectorFieldSession?
+
+    var body: some View {
+        HStack(spacing: 32) {
+            Group {
+                if let method {
+                    OptimizationWorkspace(session: method, inspectorVisible: false, preview: true)
+                } else if let field {
+                    VectorFieldWorkspace(session: field, inspectorVisible: false)
+                }
+            }.frame(maxWidth: .infinity).frame(height: 384).allowsHitTesting(false)
+            VStack(alignment: .leading, spacing: 12) {
+                Text(optimization ? "Follow the narrow valley toward (1, 1). Compare the accepted steps of gradient descent, momentum and Newton’s method." :
+                        "Watch nearby orbits approach a limit cycle. Change μ to see how the oscillation changes shape.")
+                    .foregroundStyle(Design.secondary).fixedSize(horizontal: false, vertical: true)
+                Button(optimization ? "Open Optimization Lab" : "Open Vector Fields", systemImage: "arrow.right", action: open)
+                    .buttonStyle(.borderless)
+            }.frame(width: 212)
+        }
+        .task {
+            if optimization && method == nil {
+                let preview = OptimizationSession()
+                preview.select(.rosenbrock)
+                preview.showVectors = false
+                for _ in 0..<48 where preview.canStep { preview.step() }
+                method = preview
+            } else if !optimization && field == nil {
+                let preview = VectorFieldSession()
+                preview.select(.vanDerPol)
+                for _ in 0..<1200 where preview.canStep { preview.step() }
+                field = preview
+            }
+        }
+    }
+}
+
+private struct TraceFile: FileDocument {
+    static var readableContentTypes: [UTType] { [.commaSeparatedText] }
+    let data: Data
+
+    init(data: Data) { self.data = data }
+    init(configuration: ReadConfiguration) throws {
+        guard let contents = configuration.file.regularFileContents else { throw CocoaError(.fileReadCorruptFile) }
+        data = contents
+    }
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: data)
+    }
 }

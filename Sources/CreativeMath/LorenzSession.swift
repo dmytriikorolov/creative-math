@@ -14,6 +14,8 @@ final class LorenzSession {
     private(set) var cameraResetID: UInt64 = 0
     private(set) var revision: UInt64 = 0
     var failure: String?
+    @ObservationIgnored var sampleTrail: (@MainActor () async throws -> [SIMD3<Double>])?
+    var integratedSteps: UInt64 = 0
     var timing = "Timing not measured"
 
     init(preset: LorenzPreset = .classic, paused: Bool = false) {

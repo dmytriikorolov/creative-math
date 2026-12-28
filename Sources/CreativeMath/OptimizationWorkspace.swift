@@ -13,6 +13,7 @@ final class OptimizationSession {
         didSet { playback = OptimizationPlayback() }
     }
     var speed = 1.0
+    var inspection: Int?
     var showVectors = true
     var zoomDomain: PlanarDomain?
 
@@ -42,6 +43,7 @@ final class OptimizationSession {
         objective = value; start = value.start; grid = nil; zoomDomain = nil; restart()
     }
     func restart() {
+        inspection = nil
         isRunning = false
         playback = OptimizationPlayback()
         do {
@@ -62,20 +64,12 @@ struct OptimizationInspector: View {
     var body: some View {
         @Bindable var session = session
         VStack(alignment: .leading,spacing: 16) {
-            Text("Optimization / Local methods").font(Design.section)
             Picker("Objective",selection: Binding(get: { session.objective },set: { session.select($0) })) {
                 ForEach(ObjectivePreset.allCases) { Text($0.rawValue).tag($0) }
             }.accessibilityIdentifier("optimizationObjective")
             Picker("Method",selection: Binding(get: { session.settings.method },set: { session.settings.method = $0; session.restart() })) {
                 ForEach(OptimizationMethod.allCases) { Text($0.rawValue).tag($0) }
             }.accessibilityIdentifier("optimizationMethod")
-            HStack {
-                Button(session.isRunning ? "Pause" : "Run") { session.isRunning.toggle() }
-                    .disabled(session.run?.canStep != true).accessibilityIdentifier("optimizationRun")
-                Button("Step") { session.step() }.disabled(session.isRunning || session.run?.canStep != true)
-                    .accessibilityIdentifier("optimizationStep")
-                Button("Restart") { session.restart() }.accessibilityIdentifier("optimizationRestart")
-            }
             Picker("Playback", selection: $session.playbackMode) {
                 ForEach(OptimizationPlayback.Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }.accessibilityIdentifier("optimizationPlayback")
@@ -113,16 +107,19 @@ struct OptimizationInspector: View {
                 }
             }
             if let failure = session.failure { Text(failure).foregroundStyle(Design.error) }
-            Text("The marker moves between iterations. Values show the last completed step. Armijo halves a trial step until it gives sufficient decrease. Momentum restarts when it stops pointing downhill. Newton shifts weak or negative curvature to get a descent direction. Edits restart the trace. Click or drag on the plot to set a starting point.")
-                .font(Design.metadata).foregroundStyle(Design.secondary).fixedSize(horizontal: false,vertical: true)
+            DisclosureGroup("Reading a step") {
+                Text("The marker moves between accepted iterates. Armijo halves trial steps until sufficient decrease. Momentum may restart and Newton may shift the Hessian. Edits restart the trace.")
+                    .font(Design.body).foregroundStyle(Design.secondary)
+            }
         }
-        .buttonStyle(.bordered).controlSize(.large)
+        .buttonStyle(.bordered).controlSize(.regular)
     }
 }
 
 struct OptimizationWorkspace: View {
     var session: OptimizationSession
     var inspectorVisible: Bool
+    var preview = false
     private var domain: PlanarDomain { session.zoomDomain ?? session.objective.domain }
 
     var body: some View {
@@ -130,10 +127,12 @@ struct OptimizationWorkspace: View {
             HStack {
                 Text(session.objective.rawValue).font(Design.title)
                 Spacer()
-                Button(session.zoomDomain == nil ? "Zoom 2×" : "Full plot") { session.toggleZoom() }
+                if !preview {
+                    Button(session.zoomDomain == nil ? "Zoom 2×" : "Full plot") { session.toggleZoom() }
                     .disabled(session.zoomDomain == nil && session.run.map { domain.contains($0.current.point) } != true)
+                }
             }
-            Text(session.objective.formula).font(Design.numeric).foregroundStyle(Design.secondary)
+            Text(session.objective.formula).help("Click or drag on the contour plot to set the initial point.").font(Design.equation).foregroundStyle(Design.secondary)
             GeometryReader { geometry in
                 Canvas { context,size in
                     guard let grid = session.grid else { return }
@@ -155,15 +154,19 @@ struct OptimizationWorkspace: View {
                         var path = Path(); path.move(to: plot.point(first.point))
                         for record in records.dropFirst() { path.addLine(to: plot.point(record.point)) }
                         if let marker = session.marker { path.addLine(to: plot.point(marker)) }
-                        clipped.stroke(path,with: .color(.orange.opacity(0.9)),lineWidth: 1.7)
+                        clipped.stroke(path,with: .color(Design.trajectory.opacity(0.9)),lineWidth: 1.7)
                         let start = plot.point(first.point)
                         clipped.stroke(Path(ellipseIn: CGRect(x: start.x-4,y: start.y-4,width: 8,height: 8)),with: .color(Design.primary),lineWidth: 1)
+                        if let i = session.inspection, records.indices.contains(i) {
+                            let p = plot.point(records[i].point)
+                            clipped.stroke(Path(ellipseIn: CGRect(x: p.x-7, y: p.y-7, width: 14, height: 14)), with: .color(Design.primary), lineWidth: 2)
+                        }
                         if let last = records.last {
                             if session.showVectors {
                                 plot.drawStep(records: records, objective: session.objective, context: &clipped)
                             }
                             let head = plot.point(session.marker ?? last.point)
-                            clipped.fill(Path(ellipseIn: CGRect(x: head.x-4,y: head.y-4,width: 8,height: 8)),with: .color(.orange))
+                            clipped.fill(Path(ellipseIn: CGRect(x: head.x-4,y: head.y-4,width: 8,height: 8)),with: .color(Design.trajectory))
                         }
                     }
                     plot.drawAxes(context: &context)
@@ -181,8 +184,7 @@ struct OptimizationWorkspace: View {
                 Text("Dashed · downhill direction     Solid · accepted step     Dotted · rejected extension")
                     .font(Design.metadata).foregroundStyle(Design.secondary)
             }
-            Divider()
-            OptimizationHistory(session: session)
+
             if let current = session.run?.current, !domain.contains(current.point) {
                 Text("Current iterate lies outside the displayed domain. The trace is clipped; solver coordinates remain unchanged.")
                     .font(Design.metadata).foregroundStyle(Design.error)
@@ -246,7 +248,8 @@ private enum TraceMetric: String, CaseIterable {
     case value = "Objective", gradient = "log₁₀ ‖∇f‖", step = "Step size"
 
     func sample(_ record: OptimizationRecord) -> Double? {
-        switch self {
+        guard record.value.isFinite, record.gradientNorm.isFinite, record.stepSize.isFinite else { return nil }
+        return switch self {
         case .value: record.value
         case .gradient: record.gradientNorm > 0 ? log10(record.gradientNorm) : nil
         case .step: record.iteration > 0 ? record.stepSize : nil
@@ -256,8 +259,9 @@ private enum TraceMetric: String, CaseIterable {
 
 private struct OptimizationHistory: View {
     let session: OptimizationSession
+    @State private var historyWidth: CGFloat = 1
     @State private var metric = TraceMetric.value
-    @State private var expanded = true
+
 
     var body: some View {
         VStack(spacing: 4) {
@@ -267,38 +271,59 @@ private struct OptimizationHistory: View {
                 }
                 .labelsHidden().fixedSize()
                 Spacer()
-                if let record = session.run?.current {
+                if let run = session.run {
+                    let record = session.inspection.flatMap { run.records.indices.contains($0) ? run.records[$0] : nil } ?? run.current
                     let value = metric.sample(record).map { String(format: "%.5g", $0) }
-                    Text("k \(record.iteration) · \(value ?? (metric == .gradient ? "zero norm" : "—"))")
+                    Text("k \(record.iteration) · \(value ?? (metric == .gradient && record.gradientNorm == 0 ? "zero norm" : "—"))")
                         .font(Design.numeric).foregroundStyle(Design.secondary)
                 }
-                Button { expanded.toggle() } label: {
-                    Image(systemName: expanded ? "chevron.down" : "chevron.up")
-                }
-                .accessibilityLabel(expanded ? "Hide graph" : "Show graph")
             }
-            if expanded {
+            if let records = session.run?.records, !records.isEmpty {
                 Canvas { context, size in
-                    guard let records = session.run?.records else { return }
                     let samples = records.compactMap { metric.sample($0) }
-                    guard let low = samples.min(), let high = samples.max() else { return }
+                    guard let low = samples.min(), let high = samples.max(), (high-low).isFinite else { return }
+                    let width = max(1, size.width - 64)
+                    let height = max(1, size.height - 18)
                     var line = Path()
                     var connected = false
                     for record in records {
                         guard let value = metric.sample(record) else { connected = false; continue }
                         let x = Double(record.iteration) / Double(max(records.count - 1,1))
                         let y = high > low ? (high - value) / (high - low) : 0.5
-                        let p = CGPoint(x: 4 + x * max(0,size.width-8), y: 4 + y * max(0,size.height-8))
+                        let p = CGPoint(x: 60 + x * width, y: 8 + y * height)
                         if connected { line.addLine(to: p) } else { line.move(to: p) }
                         connected = true
-                        if record.iteration == records.count - 1 {
-                            context.fill(Path(ellipseIn: CGRect(x: p.x-3,y: p.y-3,width: 6,height: 6)),with: .color(Design.accent))
+                        if record.iteration == (session.inspection ?? records.count - 1) {
+                            context.fill(Path(ellipseIn: CGRect(x: p.x-3,y: p.y-3,width: 6,height: 6)),with: .color(Design.primary))
                         }
                     }
-                    context.stroke(line,with: .color(Design.accent),lineWidth: 1.5)
+                    context.stroke(line,with: .color(Design.line),lineWidth: 1.2)
+                    for (value, y) in [(high, 8.0), (low, height + 8)] {
+                        context.draw(Text(String(format: "%.3g", value)).font(Design.metadata), at: CGPoint(x: 54, y: y), anchor: .trailing)
+                    }
                 }
-                .frame(minHeight: 36,idealHeight: 64,maxHeight: 72)
+                .frame(height: 60)
+                .onContinuousHover { phase in
+                    switch phase {
+                    case .active(let position):
+                        let fraction = min(1, max(0, (position.x - 60) / max(1, historyWidth - 64)))
+                        session.inspection = Int((fraction * Double(records.count - 1)).rounded())
+                    case .ended: session.inspection = nil
+                    }
+                }
+                .background(GeometryReader { proxy in
+                    Color.clear.onAppear { historyWidth = proxy.size.width }
+                        .onChange(of: proxy.size.width) { historyWidth = proxy.size.width }
+                })
+                .onDisappear { session.inspection = nil }
                 .accessibilityLabel("\(metric.rawValue) by accepted iteration")
+                HStack {
+                    Text("0")
+                    Spacer()
+                    Text("Accepted iteration")
+                    Spacer()
+                    Text("\(records.count - 1)")
+                }.font(Design.metadata).foregroundStyle(Design.secondary).padding(.leading, 60)
             }
         }
         .controlSize(.small)
@@ -353,5 +378,36 @@ private extension PlanarPlot {
         tip.addLine(to: b)
         tip.addLine(to: CGPoint(x: b.x-h*dx+h*dy/2,y: b.y-h*dy-h*dx/2))
         context.stroke(tip,with: tint,lineWidth: 1.5)
+    }
+}
+
+struct OptimizationBench: View {
+    @Bindable var session: OptimizationSession
+    let research: Bool
+    var body: some View {
+        HStack(spacing: 24) {
+            VStack(alignment: .leading, spacing: 8) {
+                Picker("Objective",selection: Binding(get: { session.objective },set: { session.select($0) })) {
+                    ForEach(ObjectivePreset.allCases) { Text($0.rawValue).tag($0) }
+                }.accessibilityIdentifier("optimizationObjective")
+                Picker("Method",selection: Binding(get: { session.settings.method },set: { session.settings.method = $0; session.restart() })) {
+                    ForEach(OptimizationMethod.allCases) { Text($0.rawValue).tag($0) }
+                }.accessibilityIdentifier("optimizationMethod")
+                if research {
+                    NumericControl(title: "Initial X",value: Binding(get: { session.start.x },set: { session.start.x = $0; session.restart() }),range: -5...5,step: 0.1)
+                    NumericControl(title: "Initial Y",value: Binding(get: { session.start.y },set: { session.start.y = $0; session.restart() }),range: -5...5,step: 0.1)
+                }
+            }.frame(width: 248)
+            Divider()
+            OptimizationHistory(session: session)
+            if let r = session.run?.current {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(String(format: "(%.5g, %.5g)", r.point.x, r.point.y))
+                    Text(String(format: "f      %.6g", r.value))
+                    Text(String(format: "‖∇f‖   %.5g", r.gradientNorm))
+                    Text(r.iteration == 0 ? "Step   —" : String(format: "Step   %.5g", r.stepSize))
+                }.font(Design.numeric)
+            }
+        }.fixedSize(horizontal: false, vertical: true)
     }
 }

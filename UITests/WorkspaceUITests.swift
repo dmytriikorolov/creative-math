@@ -2,8 +2,29 @@ import XCTest
 
 @MainActor
 final class WorkspaceUITests: XCTestCase {
+    func testFocusPreservesPausedStudio() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["lorenzPause"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.textFields["experimentSearch"].exists)
+        XCTAssertFalse(app.buttons["floatInspector"].exists)
+        app.buttons["lorenzPause"].click()
+        let sigma = app.textFields["σ"]
+        sigma.click()
+        app.typeKey("a", modifierFlags: .command)
+        sigma.typeText("12\r")
+        app.buttons["presentationToggle"].click()
+        XCTAssertFalse(sigma.exists)
+        XCTAssertTrue(app.buttons["lorenzStep"].isEnabled)
+        capture("Lorenz Focus", app: app)
+        app.buttons["presentationToggle"].click()
+        XCTAssertEqual(sigma.value as? String, "12")
+        XCTAssertTrue(app.buttons["lorenzStep"].isEnabled)
+    }
+
     func testLibrarySearchRecoveryAndWorkspaceNavigation() {
         let app = XCUIApplication(); app.launch()
+        app.typeKey("l", modifierFlags: .command)
         let search = app.textFields["experimentSearch"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.click(); search.typeText("torus")
@@ -29,6 +50,7 @@ final class WorkspaceUITests: XCTestCase {
     func testOptimizationSearchAndPanelModes() {
         let app = XCUIApplication()
         app.launch()
+        app.typeKey("l", modifierFlags: .command)
         let search = app.textFields["experimentSearch"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.click()
@@ -38,10 +60,12 @@ final class WorkspaceUITests: XCTestCase {
         XCTAssertFalse(search.exists)
         XCTAssertTrue(app.buttons["optimizationStep"].waitForExistence(timeout: 5))
         app.buttons["optimizationStep"].click()
+        app.typeKey("i", modifierFlags: .command)
         app.buttons["floatInspector"].click()
         app.buttons["dockInspector"].click()
         app.buttons["presentationToggle"].click()
-        XCTAssertFalse(app.buttons["optimizationStep"].exists)
+        XCTAssertTrue(app.buttons["optimizationStep"].isEnabled)
+        XCTAssertFalse(app.buttons["workbenchToggle"].exists)
         app.buttons["presentationToggle"].click()
         XCTAssertTrue(app.buttons["optimizationStep"].isEnabled)
         capture("Docked Optimization Lab", app: app)
@@ -50,6 +74,7 @@ final class WorkspaceUITests: XCTestCase {
     func testGalleryBlankAndInspector() {
         let app = XCUIApplication()
         app.launch()
+        app.typeKey("g", modifierFlags: .command)
         let blank = app.buttons["blankScene"]
         XCTAssertTrue(blank.waitForExistence(timeout: 5))
         capture("Gallery", app: app)
@@ -63,11 +88,12 @@ final class WorkspaceUITests: XCTestCase {
         XCTAssertTrue(app.buttons["restorePlacement"].exists)
         app.buttons["galleryButton"].click()
         XCTAssertTrue(app.buttons["trianglePreset"].waitForExistence(timeout: 5))
-        for _ in 0..<16 {
+        for _ in 0..<32 {
             if app.buttons["trianglePreset"].isHittable { break }
             app.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -180)
         }
         app.buttons["trianglePreset"].click()
+        app.typeKey("i", modifierFlags: .command)
         XCTAssertTrue(app.staticTexts["3 vertices / 1 triangle"].exists)
         XCTAssertFalse(app.staticTexts["renderFailure"].exists)
         capture("Triangle workspace", app: app)
@@ -76,6 +102,7 @@ final class WorkspaceUITests: XCTestCase {
     func testInspectorDragAndRestore() {
         let app = XCUIApplication()
         app.launch()
+        app.typeKey("g", modifierFlags: .command)
         app.buttons["blankScene"].click()
         app.buttons["floatInspector"].click()
         let handle = app.descendants(matching: .any)["inspectorHandle"].firstMatch
@@ -95,6 +122,7 @@ final class WorkspaceUITests: XCTestCase {
         let moved = handle.frame.origin
         app.terminate()
         app.launch()
+        app.typeKey("g", modifierFlags: .command)
         XCTAssertTrue(app.buttons["blankScene"].waitForExistence(timeout: 5))
         app.buttons["blankScene"].click()
         app.buttons["floatInspector"].click()
@@ -107,6 +135,7 @@ final class WorkspaceUITests: XCTestCase {
     func testInspectorResizePersistsAndDoubleClickRestoresSize() {
         let app = XCUIApplication()
         app.launch()
+        app.typeKey("g", modifierFlags: .command)
         XCTAssertTrue(app.buttons["blankScene"].waitForExistence(timeout: 5))
         app.buttons["blankScene"].click()
         app.buttons["floatInspector"].click()
@@ -129,6 +158,7 @@ final class WorkspaceUITests: XCTestCase {
         capture("Resized inspector", app: app)
         app.terminate()
         app.launch()
+        app.typeKey("g", modifierFlags: .command)
         XCTAssertTrue(app.buttons["blankScene"].waitForExistence(timeout: 5))
         app.buttons["blankScene"].click()
         app.buttons["floatInspector"].click()
@@ -155,8 +185,10 @@ final class WorkspaceUITests: XCTestCase {
     func testLorenzPresetsCameraTransportAndInvalidInput() {
         let app = XCUIApplication()
         app.launch()
+        app.typeKey("g", modifierFlags: .command)
         XCTAssertTrue(app.buttons["openLorenz"].waitForExistence(timeout: 5))
         app.buttons["openLorenz"].click()
+        app.typeKey("i", modifierFlags: .command)
         XCTAssertTrue(app.buttons["lorenzPause"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.descendants(matching: .any)["renderFailure"].firstMatch.exists)
         app.buttons["lorenzPause"].click()
@@ -229,9 +261,10 @@ final class WorkspaceUITests: XCTestCase {
     func testSurfacePresetsControlsAndInspector() {
         let app = XCUIApplication()
         app.launch()
+        app.typeKey("g", modifierFlags: .command)
         let openSurface = app.buttons["openSurface"]
         func reveal(_ element: XCUIElement, downward: Bool = true) {
-            for _ in 0..<16 {
+            for _ in 0..<32 {
                 if element.isHittable { break }
                 app.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: downward ? -180 : 180)
             }
@@ -247,6 +280,7 @@ final class WorkspaceUITests: XCTestCase {
         preview.buttons["Wormhole"].click()
         XCTAssertEqual(openSurface.label,"Open Wormhole")
         openSurface.click()
+        app.typeKey("i", modifierFlags: .command)
         let preset = app.popUpButtons["surfacePreset"]
         XCTAssertTrue(preset.waitForExistence(timeout: 10))
         XCTAssertFalse(app.descendants(matching: .any)["renderFailure"].firstMatch.exists)
@@ -289,13 +323,15 @@ final class WorkspaceUITests: XCTestCase {
     func testTorusGeodesicsTransportAndInitialConditions() {
         let app = XCUIApplication()
         app.launch()
+        app.typeKey("g", modifierFlags: .command)
         let open = app.buttons["openTorusGeodesics"]
         XCTAssertTrue(open.waitForExistence(timeout: 10))
-        for _ in 0..<20 {
+        for _ in 0..<32 {
             if open.isHittable { break }
             app.scrollViews.firstMatch.scroll(byDeltaX: 0,deltaY: -180)
         }
         XCTAssertTrue(open.isHittable); open.click()
+        app.typeKey("i", modifierFlags: .command)
         let pause = app.buttons["geodesicPause"], step = app.buttons["geodesicStep"]
         XCTAssertTrue(pause.waitForExistence(timeout: 10))
         XCTAssertFalse(app.descendants(matching: .any)["renderFailure"].firstMatch.exists)
@@ -350,15 +386,17 @@ final class WorkspaceUITests: XCTestCase {
 
     func testWormholeComparisonModesAndFollowing() {
         let app = XCUIApplication(); app.launch()
+        app.typeKey("g", modifierFlags: .command)
         let open = app.buttons["openWormholeGeodesics"]
         XCTAssertTrue(open.waitForExistence(timeout: 10))
-        for _ in 0..<24 {
+        for _ in 0..<32 {
             if open.isHittable { break }
             app.scrollViews.firstMatch.scroll(byDeltaX: 0,deltaY: -160)
         }
         XCTAssertTrue(open.isHittable)
         capture("Wormhole comparison gallery preview",app: app)
         open.click()
+        app.typeKey("i", modifierFlags: .command)
         let pause = app.buttons["wormholePause"], step = app.buttons["wormholeStep"]
         XCTAssertTrue(pause.waitForExistence(timeout: 10))
         XCTAssertFalse(app.descendants(matching: .any)["renderFailure"].firstMatch.exists)
@@ -369,7 +407,7 @@ final class WorkspaceUITests: XCTestCase {
         let corner = panel.coordinate(withNormalizedOffset: CGVector(dx: 0,dy: 1)).withOffset(CGVector(dx: 4,dy: -4))
         corner.press(forDuration: 0.1,thenDragTo: corner.withOffset(CGVector(dx: -96,dy: 400)))
         func reveal(_ element: XCUIElement, downward: Bool = true) {
-            for _ in 0..<24 {
+            for _ in 0..<32 {
                 if element.isHittable { break }
                 app.scrollViews.firstMatch.scroll(byDeltaX: 0,deltaY: downward ? -140 : 140)
             }

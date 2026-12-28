@@ -11,19 +11,6 @@ struct GeodesicInspector: View {
             Text("Torus Geodesics").font(Design.section)
             Text("A single particle follows the torus metric. The amber trail records its computed path; the surface grid shows coordinates.")
                 .font(Design.body).foregroundStyle(Design.secondary).fixedSize(horizontal: false,vertical: true)
-            HStack {
-                Button(session.isPaused ? "Run" : "Pause",systemImage: session.isPaused ? "play.fill" : "pause.fill") { session.isPaused.toggle() }
-                    .accessibilityIdentifier("geodesicPause")
-                Button("Step",systemImage: "forward.end") { session.step() }.disabled(!session.isPaused)
-                    .help("Advance exactly 1/240 s (⌘])").accessibilityIdentifier("geodesicStep")
-            }
-            HStack {
-                Button("Restart",systemImage: "arrow.counterclockwise") { session.restart() }
-                    .help("Restart at the edited initial conditions; keep camera and pause state")
-                    .accessibilityIdentifier("geodesicRestart")
-                Button("Camera",systemImage: "viewfinder") { session.resetCamera() }
-                    .accessibilityLabel("Reset Camera").accessibilityIdentifier("geodesicCameraReset")
-            }
             Button("Restore Preset Defaults") { session.restoreDefaults() }.accessibilityIdentifier("geodesicDefaults")
             Toggle("Follow particle",isOn: Binding(get: { session.isFollowing },set: { session.isFollowing = $0 }))
                 .help("Continuously tracks the particle while keeping your orbit angle and zoom. Pan adjusts framing; Reset Camera stops following. Surface occlusion remains enabled.")
@@ -52,7 +39,7 @@ struct GeodesicInspector: View {
             Text("Drag to orbit · Shift-drag to pan\nScroll or pinch to zoom · ⌘0 resets camera\nSpace pauses · ⌘] steps · ⌘R restarts")
                 .font(Design.body).foregroundStyle(Design.secondary).fixedSize(horizontal: false,vertical: true)
         }
-        .buttonStyle(.bordered).controlSize(.large)
+        .buttonStyle(.bordered).controlSize(.regular)
     }
 }
 
@@ -61,16 +48,16 @@ struct GeodesicGalleryStudy: View {
     @State private var preview = GeodesicSession(preview: true)
     var body: some View {
         VStack(alignment: .leading,spacing: 24) {
-            Text("Torus / The straightest path").font(Design.title).accessibilityAddTraits(.isHeader)
+            Text("Geodesics on a torus").font(Design.title).accessibilityAddTraits(.isHeader)
             SurfaceViewport(session: preview.surface,revision: preview.revision,geodesic: preview)
-                .frame(height: 360).overlay(Rectangle().strokeBorder(Design.border)).allowsHitTesting(false)
+                .frame(height: 360).allowsHitTesting(false)
             if let failure = preview.surface.failure { Text(failure).font(Design.body).foregroundStyle(Design.secondary) }
             HStack(alignment: .top,spacing: 24) {
                 Text("Launch a particle in the tangent plane. Curvature alone bends its geodesic around the ring. Preview shows eight seconds of the actual solver, paused.")
                     .font(Design.body).foregroundStyle(Design.secondary).fixedSize(horizontal: false,vertical: true)
                 Spacer(minLength: 16)
                 Button("Open Torus Geodesics",systemImage: "arrow.right",action: open)
-                    .buttonStyle(.borderedProminent).controlSize(.large).accessibilityIdentifier("openTorusGeodesics")
+                    .buttonStyle(.borderless).controlSize(.regular).accessibilityIdentifier("openTorusGeodesics")
             }
         }
     }

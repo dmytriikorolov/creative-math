@@ -83,6 +83,7 @@ final class LorenzRenderer: NSObject, MTKViewDelegate {
     private var lastReset: UInt64 = .max
     private var lastCameraReset: UInt64 = .max
     private var lastStep: UInt64 = 0
+    private var drawnRevision: UInt64?
     private var lastRevision: UInt64 = .max
     private var wasPaused: Bool
     private weak var view: MTKView?
@@ -99,6 +100,12 @@ final class LorenzRenderer: NSObject, MTKViewDelegate {
         camera = session.preset.camera
         wasPaused = session.isPaused
         super.init()
+        session.sampleTrail = { [weak self] in
+            guard let self, self.drawnRevision == self.session.revision, self.session.isPaused else {
+                throw LorenzError.resourceFailure
+            }
+            return try await self.gpu.firstTrail()
+        }
     }
     func update(_ view: MTKView, revision: UInt64) {
         self.view = view
@@ -155,7 +162,12 @@ final class LorenzRenderer: NSObject, MTKViewDelegate {
                     self?.record(cpu: cpuTime, gpu: duration, failure: failure)
                 }
             }
+            let stepsEncoded = gpu.integratedSteps
+            if session.isPaused || resetting || stepsEncoded / 24 != session.integratedSteps / 24 {
+                session.integratedSteps = stepsEncoded
+            }
             command.commit()
+            drawnRevision = session.revision
         } catch {
             inFlight.signal(); failed = true; view.isPaused = true
             session.failure = error.localizedDescription

@@ -1,0 +1,5 @@
+tests: PASS
+build: PASS
+signature: PASS
+launch: PASS
+VISUAL QA: NOT RUN by this script. Inspect the live app and record screenshots separately.

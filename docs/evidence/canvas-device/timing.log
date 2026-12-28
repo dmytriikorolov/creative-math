@@ -1,0 +1,79 @@
+Mode: parity + offscreen benchmark (20.0 seconds).
+Parity passed. Preparing offscreen render; JSON will be written after warm-up and the timed run.
+Benchmark started: 20.0 seconds, 2880x1800, line. Output: /Users/dima/me/creative-math/docs/evidence/canvas-device/lorenz.json.
+Benchmark elapsed 10 / 20 seconds; 600 frames submitted.
+JSON written: /Users/dima/me/creative-math/docs/evidence/canvas-device/lorenz.json
+GPU/CPU short-horizon parity: PASS (12 trajectories, 240 steps, absolute tolerance 0.005)
+{
+  "beta" : 2.6666666666666665,
+  "buildConfiguration" : "Release",
+  "completedFPS" : 59.630362992427173,
+  "completedFrames" : 1199,
+  "cpuEncodeMS" : {
+    "median" : 0.11404161341488361,
+    "p95" : 0.2234999556094408,
+    "p99" : 0.53600000683218241
+  },
+  "device" : "Apple M2",
+  "discardedSimulationTime" : 0,
+  "durationSeconds" : 20.107206125045195,
+  "fadeDelay" : 2,
+  "fadeDuration" : 5,
+  "fixedTimestep" : 0.0041666666666666666,
+  "frameIntervalMS" : {
+    "median" : 16.606833320111036,
+    "p95" : 19.70958337187767,
+    "p99" : 20.628875005058944
+  },
+  "framesSubmitted" : 1199,
+  "gpuCommandMS" : {
+    "median" : 0.76795835047960281,
+    "p95" : 0.94075000379234552,
+    "p99" : 1.2189166154712439
+  },
+  "gpuFailures" : 0,
+  "gpuTimingAvailable" : true,
+  "historyBytes" : 393216,
+  "lowPowerMode" : false,
+  "metalAllocatedBytesAtEnd" : 22773760,
+  "note" : "Offscreen paced compute+graphics, no window\/compositor. Use Instruments for process memory and UI timings.",
+  "os" : "Version 26.5.1 (Build 25F80)",
+  "physicalMemoryBytes" : 8589934592,
+  "preset" : "classic",
+  "representation" : "line",
+  "resolutionPixels" : [
+    2880,
+    1800
+  ],
+  "rho" : 28,
+  "ribbonWidthWorldUnits" : 0.32000000000000001,
+  "sampleCount" : 1,
+  "seed" : 1280266821,
+  "sigma" : 10,
+  "simulationSpeed" : 1,
+  "submissionDrops" : 0,
+  "thermalStateAtEnd" : 0,
+  "thermalStateAtStart" : 0,
+  "trailLength" : 2048,
+  "trajectories" : 12,
+  "trajectoryRestarts" : 0,
+  "visibleSegmentsPerTrajectory" : 1681
+}
+       20.56 real         0.25 user         0.34 sys
+            16777216  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                1325  page reclaims
+                 810  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 260  voluntary context switches
+               12464  involuntary context switches
+           844423395  instructions retired
+          1010380315  cycles elapsed
+            40829480  peak memory footprint

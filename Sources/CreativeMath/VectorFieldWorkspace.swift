@@ -54,18 +54,12 @@ struct VectorFieldInspector: View {
     var session: VectorFieldSession
     var body: some View {
         VStack(alignment: .leading,spacing: 16) {
-            Text("Vector Fields / Phase plane").font(Design.section)
             Picker("Field",selection: Binding(get: { session.field.preset },set: { session.select($0) })) {
                 ForEach(VectorFieldPreset.allCases) { Text($0.rawValue).tag($0) }
             }.accessibilityIdentifier("vectorFieldPreset")
             Picker("Integrator",selection: Binding(get: { session.settings.method },set: { session.settings.method = $0; session.restart() })) {
                 ForEach(PlanarIntegrator.allCases) { Text($0.rawValue).tag($0) }
             }.accessibilityIdentifier("vectorIntegrator")
-            HStack {
-                Button(session.isRunning ? "Pause" : "Run") { session.isRunning.toggle() }.disabled(!session.canStep).accessibilityIdentifier("vectorRun")
-                Button("Step") { session.step() }.disabled(session.isRunning || !session.canStep).accessibilityIdentifier("vectorStep")
-                Button("Restart") { session.restart() }.accessibilityIdentifier("vectorRestart")
-            }
             NumericControl(title: "Parameter μ",value: Binding(get: { session.field.parameter },set: { session.field.parameter = $0; session.restart() }),range: 0...4,step: 0.05)
             NumericControl(title: "Initial X",value: Binding(get: { session.start.x },set: { session.start.x = $0; session.restart() }),range: -6...6,step: 0.1)
             NumericControl(title: "Initial Y",value: Binding(get: { session.start.y },set: { session.start.y = $0; session.restart() }),range: -6...6,step: 0.1)
@@ -78,9 +72,11 @@ struct VectorFieldInspector: View {
                     .font(Design.numeric).textSelection(.enabled).accessibilityIdentifier("vectorDiagnostics")
             }
             if let failure = session.failure { Text(failure).foregroundStyle(Design.error) }
-            Text("Arrows show direction only (normalized lengths). Trajectories solve the full vector field. Δt is fixed; Euler is less accurate and may grow spuriously. Reduce Δt to check sensitivity. Edits restart; Step advances one Δt. Click or drag on the phase plane to choose a start.")
-                .font(Design.metadata).foregroundStyle(Design.secondary).fixedSize(horizontal: false,vertical: true)
-        }.buttonStyle(.bordered).controlSize(.large)
+            DisclosureGroup("Reading the field") {
+                Text("Arrows show direction. Trajectories use the full field. Reduce Δt to check for spurious growth with Euler. Drag on the phase plane to set the initial point.")
+                    .font(Design.body).foregroundStyle(Design.secondary)
+            }
+        }.buttonStyle(.bordered).controlSize(.regular)
     }
 }
 
@@ -96,7 +92,7 @@ struct VectorFieldWorkspace: View {
                     Text(String(format: "t = %.3f", current.time)).font(Design.numeric)
                 }
             }
-            Text(session.field.preset.formula).font(Design.numeric).foregroundStyle(Design.secondary)
+            Text(session.field.preset.formula).font(Design.equation).foregroundStyle(Design.secondary)
             GeometryReader { geometry in
                 Canvas { context,size in
                     let plot = PlanarPlot(domain: session.field.domain,size: size)
@@ -120,10 +116,10 @@ struct VectorFieldWorkspace: View {
                     if let history = session.run?.history, let first = history.first {
                         var path = Path(); path.move(to: plot.point(first.point))
                         for record in history.dropFirst() { path.addLine(to: plot.point(record.point)) }
-                        clipped.stroke(path,with: .color(.orange),lineWidth: 1.7)
+                        clipped.stroke(path,with: .color(Design.trajectory),lineWidth: 1.7)
                         let a = plot.point(first.point), b = plot.point(history.last!.point)
                         clipped.stroke(Path(ellipseIn: CGRect(x: a.x-4,y: a.y-4,width: 8,height: 8)),with: .color(Design.primary),lineWidth: 1)
-                        clipped.fill(Path(ellipseIn: CGRect(x: b.x-4,y: b.y-4,width: 8,height: 8)),with: .color(.orange))
+                        clipped.fill(Path(ellipseIn: CGRect(x: b.x-4,y: b.y-4,width: 8,height: 8)),with: .color(Design.trajectory))
                     }
                     plot.drawAxes(context: &context)
                 }
@@ -148,6 +144,33 @@ struct VectorFieldWorkspace: View {
                 session.advance(elapsed: now-last); last = now
                 try? await Task.sleep(for: .milliseconds(16))
             }
+        }
+    }
+}
+
+struct VectorBench: View {
+    let session: VectorFieldSession
+    let research: Bool
+    @State private var axis = 0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Picker("Field",selection: Binding(get: { session.field.preset },set: { session.select($0) })) {
+                ForEach(VectorFieldPreset.allCases) { Text($0.rawValue).tag($0) }
+            }.accessibilityIdentifier("vectorFieldPreset")
+            Picker("Integrator",selection: Binding(get: { session.settings.method },set: { session.settings.method = $0; session.restart() })) {
+                ForEach(PlanarIntegrator.allCases) { Text($0.rawValue).tag($0) }
+            }.accessibilityIdentifier("vectorIntegrator")
+        }.frame(width: 240)
+        Picker("Coordinate", selection: $axis) {
+            Text("x").tag(0)
+            Text("y").tag(1)
+        }.pickerStyle(.segmented).labelsHidden().frame(width: 88)
+        if let run = session.run {
+            HistoryPlot(points: run.history.map { SIMD2($0.time, $0.point[axis]) }, label: axis == 0 ? "x(t)" : "y(t)")
+                .frame(height: research ? 132 : 80)
+            Text(String(format: "x   %.5g\ny   %.5g\nn   %d", run.current.point.x, run.current.point.y, run.steps))
+                .font(Design.numeric)
         }
     }
 }

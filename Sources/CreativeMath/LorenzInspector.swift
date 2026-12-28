@@ -12,33 +12,10 @@ struct LorenzInspector: View {
             Text(session.preset.summary)
                 .font(Design.body).foregroundStyle(Design.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("All three presets start with the same Lorenz equations and parameters. Some parameter settings converge to an equilibrium: trails then shrink and can disappear as motion stops and older samples fade.")
-                .font(Design.body).foregroundStyle(Design.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack {
-                Button(session.isPaused ? "Run" : "Pause", systemImage: session.isPaused ? "play.fill" : "pause.fill") { session.isPaused.toggle() }
-                    .accessibilityIdentifier("lorenzPause")
-                Button("Step", systemImage: "forward.end") { session.step() }
-                    .help("Advance one fixed step (⌘])")
-                    .disabled(!session.isPaused)
-                    .accessibilityIdentifier("lorenzStep")
-            }
-            HStack {
-                Button("Restart", systemImage: "arrow.counterclockwise") { session.reset() }
-                    .accessibilityLabel("Reset Simulation")
-                    .help("Rebuild the same seeded trajectories and history using the current parameters")
-                    .accessibilityIdentifier("lorenzReset")
-                Button("Camera", systemImage: "viewfinder") { session.resetCamera() }
-                    .accessibilityLabel("Reset Camera")
-                    .help("Restore orbit, pan and zoom to the preset's starting view")
-                    .accessibilityIdentifier("cameraReset")
-            }
+            .help("Trails can disappear near equilibrium as older samples fade.")
             Button("Restore Preset Defaults") { session.select(session.preset) }
                 .help("Restore this preset's parameters, appearance, speed and camera, then restart its seeded paths. Keeps the current pause state.")
                 .accessibilityIdentifier("restorePresetDefaults")
-            NumericControl(title: "σ", value: Binding(get: { session.configuration.parameters.sigma }, set: { session.configuration.parameters.sigma = $0 }), range: 1...30, step: 0.1, helpText: "Sigma controls how quickly x follows y: dx/dt = σ(y − x).")
-            NumericControl(title: "ρ", value: Binding(get: { session.configuration.parameters.rho }, set: { session.configuration.parameters.rho = $0 }), range: 0...60, step: 0.1, helpText: "Rho controls the drive in the y direction through x(ρ − z). Changing it changes the flow's structure.")
-            NumericControl(title: "β", value: Binding(get: { session.configuration.parameters.beta }, set: { session.configuration.parameters.beta = $0 }), range: 0.1...10, step: 0.01, helpText: "Beta controls how strongly z decays through −βz in dz/dt = xy − βz.")
             NumericControl(title: "Trajectories", value: Binding(get: { Double(session.configuration.trajectoryCount) }, set: { session.configuration.trajectoryCount = Int($0.rounded()) }), range: 1...128, step: 1, deferred: true, helpText: "Number of independent paths, starting slightly apart. More paths reveal how nearby motions separate. Changing this restarts the paths.")
             NumericControl(title: "Trail points", value: Binding(get: { Double(session.configuration.trailLength) }, set: { session.configuration.trailLength = Int($0.rounded()) }), range: 256...8192, step: 256, deferred: true, helpText: "Maximum history kept for each path, sampled 240 times per simulation-time unit. More points show longer trails and use more memory. Changing this restarts the paths.")
             NumericControl(title: "Speed", value: Binding(get: { session.speed }, set: { session.speed = $0 }), range: 0.125...4, step: 0.125, helpText: "Simulation-time units advanced per second. This changes playback speed, while each integration step stays the same size.")
@@ -50,10 +27,6 @@ struct LorenzInspector: View {
             Text("Visible history: \((Double(session.configuration.trailLength-1)*LorenzConfiguration.timestep).formatted(.number.precision(.fractionLength(2)))) time units. Older samples leave the buffer with a short taper.")
                 .font(Design.body).foregroundStyle(Design.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("Restart rebuilds the same seeded paths with your current settings and a filled trail. It keeps your camera and pause state. Restore Preset Defaults resets the controls, speed and camera too. Model edits continue the paths and clear their trails.")
-                .font(Design.body).foregroundStyle(Design.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
             DisclosureGroup("Diagnostics") {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("RK4 · Δt = 1/240")
@@ -71,7 +44,7 @@ struct LorenzInspector: View {
                 .accessibilityIdentifier("inspectorCameraHelp")
         }
         .buttonStyle(.bordered)
-        .controlSize(.large)
+        .controlSize(.regular)
         .disabled(session.failure != nil)
     }
 }
@@ -86,7 +59,6 @@ struct NumericControl: View {
     var helpText = ""
     @State private var text = ""
     @State private var originalText = ""
-    @State private var sliderValue: Double?
     @State private var invalid = false
     @FocusState private var focused: Bool
 
@@ -106,19 +78,11 @@ struct NumericControl: View {
                     .onSubmit { commit() }
                     .onExitCommand { synchronize(); focused = false }
                     .onChange(of: focused) { _, active in
-                        if active { originalText = text } else { commit() }
+                        if !active { commit() }
                     }
-            }
-            Slider(value: Binding(get: { deferred ? sliderValue ?? value : value }, set: {
-                if deferred { sliderValue = $0 } else { value = $0 }
-            }), in: range, step: step, onEditingChanged: { editing in
-                if !editing && deferred { value = sliderValue ?? value }
-            })
-            .accessibilityLabel("\(title) slider")
-            if !helpText.isEmpty {
-                Text(helpText)
-                    .font(Design.body).foregroundStyle(Design.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                Stepper(title, value: $value, in: range, step: step)
+                    .labelsHidden().controlSize(.small)
+                    .help(helpText)
             }
             if invalid {
                 Text("\(deferred ? "Enter a whole number in" : "Enter") \(range.lowerBound.formatted())–\(range.upperBound.formatted()).")
@@ -126,24 +90,138 @@ struct NumericControl: View {
             }
         }
         .onAppear { synchronize() }
-        .onChange(of: value) { _, newValue in
-            sliderValue = newValue
+        .onChange(of: value) { _, _ in
             if !focused { synchronize() }
-        }
-        .onChange(of: sliderValue) { _, draft in
-            if deferred, !focused, let draft {
-                text = String(format: "%.\(significantDigits)g", draft); originalText = text; invalid = false
-            }
         }
     }
     private func synchronize() {
-        text = String(format: "%.\(significantDigits)g", value); originalText = text
-        sliderValue = value; invalid = false
+        text = String(format: "%.\(significantDigits)g", value)
+        originalText = text
+        invalid = false
     }
     private func commit() {
-        guard text != originalText else { return }
+        guard text != originalText else { synchronize(); return }
         guard let parsed = Double(text), parsed.isFinite, range.contains(parsed) else { invalid = true; return }
         guard !deferred || parsed.rounded() == parsed else { invalid = true; return }
         value = parsed; synchronize()
+    }
+}
+
+struct LorenzClock: View {
+    let session: LorenzSession
+    var body: some View {
+        Text(String(format: "t = %.3f", Double(session.integratedSteps) * LorenzConfiguration.timestep))
+            .font(Design.numeric).help("Integration time including warm-up and prefilled history")
+    }
+}
+
+struct LorenzBench: View {
+    let session: LorenzSession
+    let research: Bool
+    @State private var trail: [SIMD3<Double>] = []
+    @State private var axis = 0
+    @State private var loading = false
+    @State private var failed = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 24) {
+                    NumericControl(title: "σ", value: Binding(get: { session.configuration.parameters.sigma }, set: { session.configuration.parameters.sigma = $0 }), range: 1...30, step: 0.1, helpText: "Sigma controls how quickly x follows y: dx/dt = σ(y − x).").frame(width: 148)
+                    NumericControl(title: "ρ", value: Binding(get: { session.configuration.parameters.rho }, set: { session.configuration.parameters.rho = $0 }), range: 0...60, step: 0.1, helpText: "Rho controls the drive in the y direction through x(ρ − z). Changing it changes the flow's structure.").frame(width: 148)
+                    NumericControl(title: "β", value: Binding(get: { session.configuration.parameters.beta }, set: { session.configuration.parameters.beta = $0 }), range: 0.1...10, step: 0.01, helpText: "Beta controls how strongly z decays through −βz in dz/dt = xy − βz.").frame(width: 148)
+                    Text("\(session.configuration.trajectoryCount) paths · RK4 · Δt = 1/240")
+                        .font(Design.numeric).foregroundStyle(Design.secondary)
+                    if !research {
+                        Text("ẋ = σ(y − x)    ẏ = x(ρ − z) − y    ż = xy − βz")
+                            .font(Design.equation)
+                    }
+                }.padding(4)
+            }.fixedSize(horizontal: false, vertical: true)
+            if research {
+                HStack(spacing: 24) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Trajectory 1").font(Design.section)
+                        let initial = LorenzMath.initialPoint(index: 0, seed: session.configuration.seed)
+                        Text(String(format: "p₀ ≈ (%.4f, %.4f, %.4f)", initial.x, initial.y, initial.z)).font(Design.numeric)
+                        Text("Seed \(String(session.configuration.seed, radix: 16)) · Float32").font(Design.numeric)
+                        Button(session.isPaused ? "Sample trail" : "Pause to sample") {
+                            if !session.isPaused { session.isPaused = true }
+                            else { sample() }
+                        }.disabled(loading || session.failure != nil)
+                    }
+                    if !trail.isEmpty {
+                        Picker("Coordinate", selection: $axis) {
+                            Text("x").tag(0)
+                            Text("y").tag(1)
+                            Text("z").tag(2)
+                            Text("x–z").tag(3)
+                        }.pickerStyle(.segmented).labelsHidden().frame(width: 160)
+                        HistoryPlot(points: trail.enumerated().map { i, p in
+                            axis == 3 ? SIMD2(p.x, p.z) : SIMD2(Double(i + 1 - trail.count) * LorenzConfiguration.timestep, p[axis])
+                        }, label: axis == 3 ? "z against x" : "Time relative to latest sample")
+                    } else {
+                        Text(failed ? "Trail unavailable. Try again after the frame updates." :
+                                "Inspect a paused path in time or in the x–z plane. Editing the system clears the trail.")
+                            .foregroundStyle(Design.secondary)
+                        Spacer()
+                    }
+                }.frame(height: 104)
+            }
+        }
+        .onChange(of: session.revision) { trail = []; failed = false }
+    }
+
+    private func sample() {
+        let revision = session.revision
+        loading = true
+        Task { @MainActor in
+            defer { loading = false }
+            let result = try? await session.sampleTrail?()
+            guard session.revision == revision else { return }
+            trail = result ?? []
+            failed = trail.isEmpty
+        }
+    }
+}
+
+struct HistoryPlot: View {
+    let points: [SIMD2<Double>]
+    let label: String
+    var body: some View {
+        Canvas { context, size in
+            guard let first = points.first, size.width > 112, size.height > 32 else { return }
+            var low = first, high = first
+            for point in points {
+                guard point.x.isFinite, point.y.isFinite else { return }
+                low = SIMD2(min(low.x, point.x), min(low.y, point.y))
+                high = SIMD2(max(high.x, point.x), max(high.y, point.y))
+            }
+            let span = high - low
+            guard span.x.isFinite, span.y.isFinite else { return }
+            let bounds = CGRect(x: 60, y: 8, width: size.width - 88, height: size.height - 32)
+            func tick(_ value: Double) -> Text {
+                Text(String(format: "%.3g", value)).font(Design.metadata).foregroundColor(Design.secondary)
+            }
+            context.stroke(Path(bounds), with: .color(Design.rule), lineWidth: 0.6)
+            context.draw(tick(high.y), at: CGPoint(x: 54, y: bounds.minY), anchor: .trailing)
+            context.draw(tick(low.y), at: CGPoint(x: 54, y: bounds.maxY), anchor: .trailing)
+            context.draw(tick(low.x), at: CGPoint(x: bounds.minX, y: size.height - 9))
+            context.draw(tick(high.x), at: CGPoint(x: bounds.maxX, y: size.height - 9))
+            if size.width > 320 {
+                context.draw(Text(label).font(Design.metadata), at: CGPoint(x: bounds.midX, y: size.height - 9))
+            }
+            var path = Path()
+            for (index, point) in points.enumerated() {
+                let x = span.x > 0 ? (point.x - low.x) / span.x : 0.5
+                let y = span.y > 0 ? (high.y - point.y) / span.y : 0.5
+                let p = CGPoint(x: bounds.minX + x * bounds.width, y: bounds.minY + y * bounds.height)
+                if index == 0 { path.move(to: p) } else { path.addLine(to: p) }
+                if index == points.count - 1 {
+                    context.fill(Path(ellipseIn: CGRect(x: p.x-2, y: p.y-2, width: 4, height: 4)), with: .color(Design.primary))
+                }
+            }
+            context.stroke(path, with: .color(Design.line), lineWidth: 1)
+        }.accessibilityLabel(label)
     }
 }

@@ -8,6 +8,7 @@ struct CreativeMathApp: App {
                 .preferredColorScheme(.dark)
                 .tint(Design.accent)
         }
+        .windowToolbarStyle(.unifiedCompact)
         .defaultSize(width: 1440, height: 900)
         .windowResizability(.contentMinSize)
         .commands {

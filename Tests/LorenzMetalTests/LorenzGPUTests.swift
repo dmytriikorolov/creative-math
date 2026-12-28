@@ -231,3 +231,32 @@ func gpuStableDynamicsSettleWithoutRestarting() throws {
         }
     }
 }
+
+@MainActor
+@Test(.enabled(if: MTLCreateSystemDefaultDevice() != nil, "Metal device unavailable"))
+func inspectedTrailFollowsRingOrderAndParameterClear() async throws {
+    let device = try #require(MTLCreateSystemDefaultDevice())
+    var config = LorenzConfiguration()
+    config.trailLength = 256
+    let gpu = try LorenzGPU(device: device, configuration: config)
+    func submit(_ steps: Int) throws {
+        let command = try #require(gpu.queue.makeCommandBuffer())
+        try gpu.encode(into: command, steps: steps)
+        command.commit()
+    }
+    try submit(255)
+    let before = try await gpu.firstTrail()
+    #expect(before.count == 256)
+    #expect(before.first == SIMD3<Double>(LorenzMath.initialPoint(index: 0, seed: config.seed)))
+    try submit(13)
+    let wrapped = try await gpu.firstTrail()
+    #expect(wrapped.count == 256)
+    #expect(wrapped.dropLast(13).elementsEqual(before.dropFirst(13)))
+    let state = try #require(gpu.readback().first)
+    #expect(wrapped.last == SIMD3<Double>(state.point))
+    config.parameters.rho += 1
+    try gpu.configure(config)
+    try submit(0)
+    let cleared = try await gpu.firstTrail()
+    #expect(cleared == [SIMD3<Double>(state.point)])
+}

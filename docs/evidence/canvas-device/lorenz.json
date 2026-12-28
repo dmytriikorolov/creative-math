@@ -1,0 +1,55 @@
+{
+  "beta" : 2.6666666666666665,
+  "buildConfiguration" : "Release",
+  "completedFPS" : 59.630362992427173,
+  "completedFrames" : 1199,
+  "cpuEncodeMS" : {
+    "median" : 0.11404161341488361,
+    "p95" : 0.2234999556094408,
+    "p99" : 0.53600000683218241
+  },
+  "device" : "Apple M2",
+  "discardedSimulationTime" : 0,
+  "durationSeconds" : 20.107206125045195,
+  "fadeDelay" : 2,
+  "fadeDuration" : 5,
+  "fixedTimestep" : 0.0041666666666666666,
+  "frameIntervalMS" : {
+    "median" : 16.606833320111036,
+    "p95" : 19.70958337187767,
+    "p99" : 20.628875005058944
+  },
+  "framesSubmitted" : 1199,
+  "gpuCommandMS" : {
+    "median" : 0.76795835047960281,
+    "p95" : 0.94075000379234552,
+    "p99" : 1.2189166154712439
+  },
+  "gpuFailures" : 0,
+  "gpuTimingAvailable" : true,
+  "historyBytes" : 393216,
+  "lowPowerMode" : false,
+  "metalAllocatedBytesAtEnd" : 22773760,
+  "note" : "Offscreen paced compute+graphics, no window\/compositor. Use Instruments for process memory and UI timings.",
+  "os" : "Version 26.5.1 (Build 25F80)",
+  "physicalMemoryBytes" : 8589934592,
+  "preset" : "classic",
+  "representation" : "line",
+  "resolutionPixels" : [
+    2880,
+    1800
+  ],
+  "rho" : 28,
+  "ribbonWidthWorldUnits" : 0.32000000000000001,
+  "sampleCount" : 1,
+  "seed" : 1280266821,
+  "sigma" : 10,
+  "simulationSpeed" : 1,
+  "submissionDrops" : 0,
+  "thermalStateAtEnd" : 0,
+  "thermalStateAtStart" : 0,
+  "trailLength" : 2048,
+  "trajectories" : 12,
+  "trajectoryRestarts" : 0,
+  "visibleSegmentsPerTrajectory" : 1681
+}

@@ -103,6 +103,34 @@ public final class LorenzGPU {
         needsReset = false; needsClear = false
     }
 
+    // Explicit paused inspection only. Queue order captures the first state and its
+    // float4 ring together. The local shared buffer lives through completion.
+    public func firstTrail() async throws -> [SIMD3<Double>] {
+        let length = configuration.trailLength
+        let bytes = length * MemoryLayout<SIMD4<Float>>.stride
+        guard let copy = device.makeBuffer(length: bytes + 32, options: .storageModeShared),
+              let command = queue.makeCommandBuffer(),
+              let blit = command.makeBlitCommandEncoder() else { throw LorenzError.resourceFailure }
+        blit.copy(from: states, sourceOffset: 0, to: copy, destinationOffset: 0, size: 32)
+        blit.copy(from: history, sourceOffset: 0, to: copy, destinationOffset: 32, size: bytes)
+        blit.endEncoding()
+        let completed: Bool = await withCheckedContinuation { continuation in
+            command.addCompletedHandler { continuation.resume(returning: $0.status == .completed) }
+            command.commit()
+        }
+        guard completed else { throw LorenzError.resourceFailure }
+        let info = copy.contents().load(fromByteOffset: 16, as: SIMD4<UInt32>.self)
+        let count = Int(info.y)
+        guard count > 0, count <= length, info.x < length else { throw LorenzError.resourceFailure }
+        let start = Int(info.x) + length + 1 - count
+        return try (0..<count).map { index in
+            let offset = 32 + ((start + index) % length) * 16
+            let sample = copy.contents().load(fromByteOffset: offset, as: SIMD4<Float>.self)
+            guard sample.x.isFinite, sample.y.isFinite, sample.z.isFinite else { throw LorenzError.resourceFailure }
+            return SIMD3(Double(sample.x), Double(sample.y), Double(sample.z))
+        }
+    }
+
     // Validation only: no rendering-frame path calls this or waits for GPU completion.
     public func readback() throws -> [TrajectorySnapshot] {
         guard let staging = device.makeBuffer(length: states.length, options: .storageModeShared),

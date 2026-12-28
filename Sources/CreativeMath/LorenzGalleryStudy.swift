@@ -8,7 +8,7 @@ struct LorenzGalleryStudy: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Lorenz / The double scroll").font(Design.title).accessibilityAddTraits(.isHeader)
+                Text("Lorenz Attractor").font(Design.title).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Picker("Appearance", selection: $selected) {
                     ForEach(LorenzPreset.allCases) { Text($0.title).tag($0) }
@@ -17,8 +17,8 @@ struct LorenzGalleryStudy: View {
                 .accessibilityIdentifier("galleryLorenzPreset")
             }
             LorenzViewport(session: preview, revision: preview.revision)
-                .frame(height: 360)
-                .overlay(Rectangle().strokeBorder(Design.border))
+                .frame(height: 408)
+
                 .allowsHitTesting(false)
             if let failure = preview.failure {
                 Text(failure).font(Design.body).foregroundStyle(Design.secondary)
@@ -31,7 +31,7 @@ struct LorenzGalleryStudy: View {
                 }
                 Spacer(minLength: 16)
                 Button("Open \(selected.title)", systemImage: "arrow.right") { open(selected) }
-                    .buttonStyle(.borderedProminent).controlSize(.large)
+                    .buttonStyle(.borderless).controlSize(.regular)
                     .accessibilityIdentifier("openLorenz")
             }
         }
