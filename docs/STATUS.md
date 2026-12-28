@@ -1,3 +1,35 @@
+# P0 · [UI redesign](UI_REDESIGN.md) — Pass 1
+
+Lorenz Studio visual hierarchy takes priority over roadmap features. [Verification](evidence/identity-review/README.md). Awaiting visual review.
+
+# Canvas-first workspace — 2026-12-28
+
+[Implementation and verification](evidence/canvas-verified/README.md). Lorenz Studio launch, Focus, Research, bottom controls, measured history, CSV export and Explore. Latest device run passed 117 tests and signed release launch. One preceding Ellis image equality failure remains unexplained. Desktop capture and full Xcode unavailable. Visual acceptance pending.
+
+# Unified workspace and optimization diagnostics — 2026-12-28
+
+[Verification and controls](evidence/unified-final/README.md). Docked inspector, presentation, expanded search, draggable planar starts, optimization graphs, arrows, numerical corrections and verified local installer. Device run passed all 116 tests. Installed build 20261227233036. Desktop review, full Xcode and sustained performance remain open.
+
+# M4.2 — Workspace build verified
+
+[Verification record](evidence/m42-verified/README.md). Inspector refactor unblocked debug and release builds. 105 passed, eight Metal skips. Desktop review remains open.
+
+# M4.2 — Interpolated playback
+
+[Focused checks](evidence/m42-interpolation/README.md) passed for preview motion and solver history. Full build and live review remain unconfirmed.
+
+# M4.2 — Discrete optimization playback
+
+[Adaptive pacing and speed controls](evidence/m42-playback/README.md) implemented. Direct tests passed with eight Metal skips. Retry full build and inspect playback before interpolation. M3.4 remains open.
+
+# M3.4 — Vector Fields transport regression
+
+[Eight playback cases passed](evidence/m34-vector-transport/README.md). Live review and performance gates remain open. No solver changes.
+
+# Roadmap v2.0 — 2026-12-26
+
+[Agreed roadmap](roadmap.md) supersedes older scope notes. Next is M3.4 live validation, then M4.2 optimization playback. Documentation only. No new runtime or acceptance evidence.
+
 # M3.2 rounded-return stability — 2026-12-02
 
 Integrated the Codex launch-clearance change at `33c49d1`. Rounded comparison playback now falls back to the original launch when seeded jitter crosses the return-edge clearance. A rejected RK4 step retains the last accepted state and trail.
@@ -13,6 +45,14 @@ Main at `4d692af` includes M3.2 stabilization ([PR #1](https://github.com/dmytri
 User acceptance is recorded for M0–M2. M3.1 and M3.2 still need review of the actual animation. The [M3.2 stabilization record](evidence/m3-2-stabilization/README.md) includes sampled desktop observations of follow and presentation switching. Exact compact sizing, rounded-return grid inspection, full Xcode UI checks and sustained device timing remain pending.
 
 The M3.2 follow-up aligns rounded return-edge placement validation with the solver's launch boundary. See [the regression and verification record](evidence/m3-2-launch-validation/README.md).
+
+---
+
+# Current app audit — 2026-11-25
+
+- At `d38d5ae`, local main already includes Library, Optimization Lab and Vector Fields (PRs 2–4). Older merge-status notes below and in the roadmap are historical. The complete fixed M0–M8 roadmap is missing from the checkout.
+- The launcher builds and opens a temporary bundle. Neither standard Applications folder contained a Creative Math bundle. `mdutil -s /` reported that the Spotlight server was disabled in the audit environment. The native app opened by exact bundle path. Its Library listed the shipped studies, but searching for `Rosenbrock` showed “No matching experiments.” Search matches the Library entry's title, description and category.
+- Fresh `TMPDIR=/private/tmp/ CREATIVE_MATH_ARTIFACTS=/private/tmp/creative-math-current-audit ./scripts/verify.sh check` passed release packaging and strict signature verification. Swift Testing reported 107 tests with eight Metal skips and zero failures. Full Xcode/UI tests, screenshot QA and animation acceptance remain pending. This audit changed no application code.
 
 ---
 

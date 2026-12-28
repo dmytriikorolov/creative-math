@@ -6,6 +6,8 @@ struct WorkspaceView: View {
     @State private var scene: WorkspaceScene? = .lorenz
     @State private var previousScene = WorkspaceScene.lorenz
     @State private var research = false
+    @State private var showEquations = false
+    @State private var compactStudio = false
     @State private var benchOpen = true
     @State private var libraryVisible = false
     @State private var hoveredEntry: String?
@@ -100,9 +102,13 @@ struct WorkspaceView: View {
                         researchHeading(scene)
                     }
                     workspace(scene, showFloating: showInspector && floatingInspector)
-                    transport(scene)
-                    if !presenting && benchOpen && scene != .blank && scene != .triangle {
-                        workbench(scene)
+                    if scene == .lorenz && !presenting && !research {
+                        studioControls
+                    } else {
+                        transport(scene)
+                        if !presenting && benchOpen && scene != .blank && scene != .triangle {
+                            workbench(scene)
+                        }
                     }
                 } else {
                     gallery
@@ -429,6 +435,28 @@ struct WorkspaceView: View {
                             .font(Design.body).foregroundStyle(Design.secondary)
                     }.padding(24).allowsHitTesting(false)
                 }
+                if scene == .lorenz && !research && !presenting {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(scene.title).font(Design.title).accessibilityAddTraits(.isHeader)
+                        Menu {
+                            ForEach(LorenzPreset.allCases) { preset in
+                                Button(preset.title) { lorenz.select(preset) }
+                            }
+                        } label: {
+                            Text(lorenz.preset.title).font(Design.body)
+                        }
+                        .menuStyle(.borderlessButton).fixedSize()
+                        .help("Choose appearance and restore preset defaults")
+                        if geometry.size.width >= 1040 && geometry.size.height >= 560 {
+                            studioEquations.padding(.top, 12).allowsHitTesting(false)
+                        } else {
+                            Button("Equations", systemImage: "function") { showEquations = true }
+                                .buttonStyle(.borderless)
+                                .popover(isPresented: $showEquations) { studioEquations.padding(16) }
+                        }
+                    }
+                    .padding(geometry.size.width >= 1040 ? 32 : 16)
+                }
                 if scene == .lorenz && presenting {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(scene.title).font(Design.title)
@@ -457,36 +485,51 @@ struct WorkspaceView: View {
         .accessibilityIdentifier("workspace")
     }
 
+    private var studioEquations: some View {
+        Text("ẋ = σ(y − x)\nẏ = x(ρ − z) − y\nż = xy − βz")
+            .font(Design.equation).lineSpacing(4).foregroundStyle(Design.line)
+    }
+
+    private var studioControls: some View {
+        let arrangement = compactStudio ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 24))
+        return arrangement {
+            transport(.lorenz)
+            if benchOpen {
+                LorenzParametersRow(session: lorenz).padding(.horizontal, 24)
+            }
+        }
+        .onGeometryChange(for: Bool.self) { $0.size.width < 1080 } action: { compactStudio = $0 }
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity)
+        .background(Design.instrument)
+        .overlay(alignment: .top) { Rectangle().fill(Design.rule).frame(height: 1) }
+    }
+
     private func transport(_ scene: WorkspaceScene) -> some View {
+        let studio = scene == .lorenz && !research && !presenting
         let planar = activePlanar
         let motion = activeMotion
         let paused = planar.map { !$0.isRunning } ?? motion?.isPaused ?? lorenz.isPaused
         let enabled = planar?.canStep ?? motion.map { $0.canAdvance && $0.surface.failure == nil } ?? (lorenz.failure == nil)
         let key = scene == .torusGeodesics ? "geodesic" : scene == .wormholeGeodesics ? "wormhole" : scene == .vectorFields ? "vector" : scene.rawValue
         return HStack(spacing: 16) {
-            if !presenting && !research {
+            if !presenting && !research && scene != .lorenz {
                 Text(scene == .surface ? surface.preset.title : scene.title).font(Design.section).lineLimit(1)
-                if scene == .lorenz {
-                    Image(systemName: "chevron.right").font(Design.metadata).foregroundStyle(Design.secondary)
-                    Menu(lorenz.preset.title) {
-                        ForEach(LorenzPreset.allCases) { preset in
-                            Button(preset.title) { lorenz.select(preset) }
-                        }
-                    }.fixedSize().help("Choose appearance and restore preset defaults")
-                }
             }
-            Spacer(minLength: 0)
+            if !studio { Spacer(minLength: 0) }
             if planar != nil || motion != nil || scene == .lorenz {
                 Button("Restart", systemImage: "arrow.counterclockwise") {
                     if let planar { planar.restart() }
                     else if let motion { motion.restart() }
                     else { lorenz.reset() }
                 }.accessibilityIdentifier(scene == .lorenz ? "lorenzReset" : key + "Restart").help("Restart (⌘R)")
-                Button(paused ? "Play" : "Pause", systemImage: paused ? "play.fill" : "pause.fill") {
+                let play = Button(paused ? "Play" : "Pause", systemImage: paused ? "play.fill" : "pause.fill") {
                     if let planar { planar.isRunning.toggle() }
                     else if let motion { motion.isPaused.toggle() }
                     else { lorenz.isPaused.toggle() }
-                }.disabled(!enabled).accessibilityIdentifier(key + (planar == nil ? "Pause" : "Run")).help("Play or pause (Space)")
+                }
+                    .disabled(!enabled).accessibilityIdentifier(key + (planar == nil ? "Pause" : "Run")).help("Play or pause (Space)")
+                if studio { play.buttonStyle(StudioPlayStyle()) } else { play }
                 Button("Step", systemImage: "forward.end.fill") {
                     if let planar { planar.step() }
                     else if let motion { motion.step() }
@@ -494,12 +537,12 @@ struct WorkspaceView: View {
                 }.disabled(!paused || !enabled).accessibilityIdentifier(key + "Step").help("Single step (⌘])")
             }
             if scene == .lorenz {
-                LorenzClock(session: lorenz)
+                LorenzClock(session: lorenz).frame(minWidth: 88)
                 Menu("\(lorenz.speed.formatted())×") {
                     ForEach([0.125, 0.25, 0.5, 1, 2, 4], id: \.self) { rate in
                         Button("\(rate.formatted())×") { lorenz.speed = rate }
                     }
-                }.fixedSize().help("Playback speed")
+                }.fixedSize().frame(minWidth: 64).help("Playback speed")
             } else if scene == .optimization, let run = optimization.run {
                 Menu("\(optimization.speed.formatted())×") {
                     ForEach(OptimizationPlayback.speeds, id: \.self) { rate in
@@ -534,8 +577,8 @@ struct WorkspaceView: View {
             }
         }
         .buttonStyle(.borderless).labelStyle(.iconOnly).font(Design.body).controlSize(.regular)
-        .padding(.horizontal, 24).frame(height: 40)
-        .background(presenting ? Design.canvas : Design.toolbar)
+        .padding(.horizontal, 24).frame(minHeight: studio ? 36 : 40)
+        .background(studio ? Color.clear : presenting ? Design.canvas : Design.toolbar)
     }
 
     private func researchHeading(_ scene: WorkspaceScene) -> some View {
@@ -740,8 +783,9 @@ struct WorkspaceView: View {
             .padding([.trailing, .bottom], 8)
         }
         .frame(width: frame.width, height: frame.height)
-        .background(Design.surface)
+        .background(Design.instrument)
         .clipShape(RoundedRectangle(cornerRadius: 8))
+        .shadow(color: .black.opacity(0.35), radius: 12, y: 6)
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(interactionStart == nil ? Design.border : Design.accent).allowsHitTesting(false))
         .overlay {
             ZStack(alignment: .topLeading) {

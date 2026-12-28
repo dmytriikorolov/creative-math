@@ -55,6 +55,7 @@ struct NumericControl: View {
     let range: ClosedRange<Double>
     let step: Double
     var deferred = false
+    var instrument = false
     var significantDigits = 6
     var helpText = ""
     @State private var text = ""
@@ -65,11 +66,27 @@ struct NumericControl: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(title).help(helpText)
+                Text(title).font(instrument ? Design.equation : Design.body).help(helpText)
                 Spacer()
-                TextField(title, text: $text)
-                    .font(Design.numeric).multilineTextAlignment(.trailing)
-                    .textFieldStyle(.roundedBorder).frame(width: 88).frame(minHeight: 28)
+                let field = TextField(title, text: $text)
+                Group {
+                    if instrument {
+                        field
+                    .font(Design.readout).multilineTextAlignment(.trailing)
+                    .textFieldStyle(.plain)
+                    .padding(.horizontal, 8).frame(width: 88, height: 28)
+                    .background(Design.canvas, in: RoundedRectangle(cornerRadius: 5))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 5)
+                            .strokeBorder(invalid ? Design.error : focused ? Design.accent : Design.rule,
+                                          lineWidth: focused ? 2 : 1)
+                            .allowsHitTesting(false)
+                    }
+                    } else {
+                        field.font(Design.numeric).multilineTextAlignment(.trailing)
+                            .textFieldStyle(.roundedBorder).frame(width: 88).frame(minHeight: 28)
+                    }
+                }
                     .focused($focused)
                     .foregroundStyle(invalid ? Design.error : Design.primary)
                     .accessibilityLabel(title)
@@ -111,7 +128,7 @@ struct LorenzClock: View {
     let session: LorenzSession
     var body: some View {
         Text(String(format: "t = %.3f", Double(session.integratedSteps) * LorenzConfiguration.timestep))
-            .font(Design.numeric).help("Integration time including warm-up and prefilled history")
+            .font(Design.readout).help("Integration time including warm-up and prefilled history")
     }
 }
 
@@ -125,20 +142,10 @@ struct LorenzBench: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 24) {
-                    NumericControl(title: "σ", value: Binding(get: { session.configuration.parameters.sigma }, set: { session.configuration.parameters.sigma = $0 }), range: 1...30, step: 0.1, helpText: "Sigma controls how quickly x follows y: dx/dt = σ(y − x).").frame(width: 148)
-                    NumericControl(title: "ρ", value: Binding(get: { session.configuration.parameters.rho }, set: { session.configuration.parameters.rho = $0 }), range: 0...60, step: 0.1, helpText: "Rho controls the drive in the y direction through x(ρ − z). Changing it changes the flow's structure.").frame(width: 148)
-                    NumericControl(title: "β", value: Binding(get: { session.configuration.parameters.beta }, set: { session.configuration.parameters.beta = $0 }), range: 0.1...10, step: 0.01, helpText: "Beta controls how strongly z decays through −βz in dz/dt = xy − βz.").frame(width: 148)
-                    Text("\(session.configuration.trajectoryCount) paths · RK4 · Δt = 1/240")
-                        .font(Design.numeric).foregroundStyle(Design.secondary)
-                    if !research {
-                        Text("ẋ = σ(y − x)    ẏ = x(ρ − z) − y    ż = xy − βz")
-                            .font(Design.equation)
-                    }
-                }.padding(4)
-            }.fixedSize(horizontal: false, vertical: true)
+            LorenzParametersRow(session: session)
             if research {
+                Text("\(session.configuration.trajectoryCount) paths · RK4 · Δt = 1/240")
+                    .font(Design.numeric).foregroundStyle(Design.secondary)
                 HStack(spacing: 24) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Trajectory 1").font(Design.section)
@@ -223,5 +230,17 @@ struct HistoryPlot: View {
             }
             context.stroke(path, with: .color(Design.line), lineWidth: 1)
         }.accessibilityLabel(label)
+    }
+}
+
+struct LorenzParametersRow: View {
+    let session: LorenzSession
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 16) {
+            NumericControl(title: "σ", value: Binding(get: { session.configuration.parameters.sigma }, set: { session.configuration.parameters.sigma = $0 }), range: 1...30, step: 0.1, instrument: true, helpText: "Sigma controls how quickly x follows y: dx/dt = σ(y − x).").frame(width: 152)
+            NumericControl(title: "ρ", value: Binding(get: { session.configuration.parameters.rho }, set: { session.configuration.parameters.rho = $0 }), range: 0...60, step: 0.1, instrument: true, helpText: "Rho controls the drive in the y direction through x(ρ − z). Changing it changes the flow's structure.").frame(width: 152)
+            NumericControl(title: "β", value: Binding(get: { session.configuration.parameters.beta }, set: { session.configuration.parameters.beta = $0 }), range: 0.1...10, step: 0.01, instrument: true, helpText: "Beta controls how strongly z decays through −βz in dz/dt = xy − βz.").frame(width: 152)
+        }
     }
 }

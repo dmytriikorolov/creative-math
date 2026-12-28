@@ -15,10 +15,27 @@ enum Design {
     static let accent = Color(red: 174/255, green: 188/255, blue: 194/255)
     static let trajectory = Color(red: 166/255, green: 216/255, blue: 205/255)
     static let error = Color(red: 239/255, green: 142/255, blue: 142/255)
+    static let instrument = Color(red: 32/255, green: 34/255, blue: 36/255)
+    static let readout = Font.system(size: 13, weight: .medium).monospacedDigit()
     static let title = Font.system(size: 32, design: .serif)
     static let equation = Font.system(size: 19, design: .serif)
     static let section = Font.system(size: 14, weight: .semibold)
     static let body = Font.system(size: 13)
     static let metadata = Font.system(size: 11)
     static let numeric = Font.system(size: 12, design: .monospaced)
+}
+
+struct StudioPlayStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    @State private var hovered = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(width: 36, height: 36)
+            .foregroundStyle(Design.canvas)
+            .background(hovered ? Color.white : Design.primary, in: Circle())
+            .opacity(!enabled ? 0.4 : configuration.isPressed ? 0.65 : 1)
+            .contentShape(Circle())
+            .onHover { hovered = $0 }
+    }
 }

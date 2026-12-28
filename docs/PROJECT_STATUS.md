@@ -1,5 +1,7 @@
 # Project status
 
+[Roadmap v2.0](roadmap.md) starts with M3.4 validation, then M4.2 playback. UX-01 forms the M5.2 foundation. The later feature branch at 9469a23 records [110 passing tests](evidence/rounded-step-20261202/README.md).
+
 Reviewed 2026-12-01 against `main` at `4d692af`. Current work is tracked in [Project handoff](STATUS.md).
 
 ## Implementation and review

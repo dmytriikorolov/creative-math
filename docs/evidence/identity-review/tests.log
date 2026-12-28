@@ -1,0 +1,292 @@
+[0/1] Planning build
+Building for debugging...
+[0/7] Write sources
+[1/7] Write swift-version--1AB21518FC5DEDBE.txt
+[3/8] Compiling CreativeMath Design.swift
+[4/8] Emitting module CreativeMath
+[5/8] Compiling CreativeMath WorkspaceView.swift
+[6/8] Compiling CreativeMath LorenzInspector.swift
+[7/9] Compiling CreativeMath CreativeMathApp.swift
+[7/10] Write Objects.LinkFileList
+[8/10] Linking CreativeMath
+[9/10] Applying CreativeMath
+Build complete! (5.08s)
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Test followCameraRespectsPausedStepRestartAndInvalidTargets() started.
+◇ Test gpuRibbonFramesPreserveMathRenderAndFreezeWhenPaused() started.
+◇ Test cameraCanFocusATargetWithoutChangingExistingZoomLimits() started.
+◇ Test gpuMatchesCPUReferenceAndResets() started.
+◇ Test followCameraTracksEveryStepWithoutRotatingOrZooming() started.
+◇ Test gpuStableDynamicsSettleWithoutRestarting() started.
+◇ Test invalidFrameRecoversToFiniteDefault() started.
+◇ Test surfaceRendererDrawsBothPresetsAndReusesUnchangedMeshes() started.
+◇ Test surfaceCameraProjectionMatchesExistingLorenzConvention() started.
+◇ Test comparisonProducesCrossingsAndDeflectionsThenRetiresEscapedTracks() started.
+◇ Test gpuRecoversFromNonFiniteInputWithoutConnectingOldTrail() started.
+◇ Test geodesicOverlayPreservesSurfaceDepthAndFrozenHistory() started.
+◇ Test objectiveDerivativesMatchIndependentCentralDifferences() started.
+◇ Test fadeDrawRangeNeverOmitsANonzeroEndpoint() started.
+◇ Test inspectedTrailFollowsRingOrderAndParameterClear() started.
+◇ Test resizeKeepsOppositeEdgesFixed(edges:) started.
+◇ Test validationRejectsEveryNonFiniteModelComponentAndCountBoundary() started.
+◇ Test packedRibbonFramesAreFiniteAndKeepPrecision() started.
+◇ Test cameraProjectionPreservesAxesDepthAndAspect() started.
+◇ Test fadeZeroDurationInvalidInputsAndHistoryLimits() started.
+◇ Test ellisEmbeddingInducesMetricAndIsSmoothAtThroat() started.
+◇ Test safeguardsDoNotCallASaddleAMinimumAndLimitsStayBounded() started.
+◇ Test lineSearchDiagnosticsReconstructAcceptedSteps() started.
+◇ Test ellisConservationOverExtendedTrajectories() started.
+◇ Test continuousLaunchesRecycleOnlyEscapedSlotsAndRepeatTheSeed() started.
+◇ Test meridiansAndSupportedRadiusCornersStayFinite() started.
+◇ Test invalidGeodesicInputsAreRejected() started.
+◇ Test gpuRingContentsAndPresetTransitions() started.
+◇ Test ellisNearCriticalRK4ConvergesAndDoesNotCrossSpuriously() started.
+◇ Test torusSamplesSatisfyImplicitSurfaceAndPeriodicSeams() started.
+◇ Test wormholeHasOpenThroatFixedRimAndContinuousFlatLimit() started.
+◇ Test transportedRibbonFramesHandlePolesReversalsAndInvalidTangents() started.
+◇ Test preferencesMigrateExistingPositionAndDefaultMissingDimensions() started.
+◇ Test ellisDisplayInterpolationAndFollowStayContinuousAcrossThroatAndSeam() started.
+◇ Test fadeDelayDurationAndSmoothBoundaries() started.
+◇ Test variableFixedStepClockKeepsCadencePauseAndCatchUpBound() started.
+◇ Test packedTransportStaysStableAlongLorenzTrajectory() started.
+◇ Test magneticAttractionIsSymmetricForAllEdges() started.
+◇ Test equilibriumIsInvariantAndZAxisMatchesAnalyticDecay() started.
+◇ Test roundedDefaultBeamRemainsStableAcrossReturnPasses() started.
+◇ Test fullContinuousPoolRepeatsAcrossSeedsShapesAndRestarts() started.
+◇ Test ellisRendererModesReuseGeometryAndDrawActualTrajectories() started.
+◇ Test oscillatorIntegratorsShowExpectedConvergenceOrder() started.
+◇ Test roundedSolverRetainsStateAfterRejectedStep() started.
+◇ Test roundedMeshStoresStableGridAnglesAtTheReturnTangent() started.
+◇ Test resizeFollowsPointerWithoutAccumulatingDeltas() started.
+◇ Test geodesicClockIsIndependentOfDisplayRefresh() started.
+◇ Test periodicWrappingAndSeamsRemainGeometricallyContinuous() started.
+◇ Test coordinateGridIsBoundedAndContainsAxesAndTicks() started.
+◇ Test playbackMultiplierChangesRateWithoutRestartOrLargerSteps() started.
+◇ Test followWaitsAndReturnsWithoutLosingUserIntent() started.
+◇ Test clampingFitsSmallerWorkspaceAndIsIdempotent() started.
+◇ Test continuousLaunchPoolPreservesParticlesThatRemainOnSurface() started.
+◇ Test pauseFreezesSimulationAgeAndSingleStepAdvancesIt() started.
+◇ Test equatorialGeodesicsTraceActualCirclesOverMultipleLaps() started.
+◇ Test parallelStartsHaveSameHeadingAndUnitSurfaceSpeed() started.
+◇ Test roundedMeshWeldsOneEdgeAndKeepsFiniteSurfaceSamples() started.
+◇ Test seededResetAndBatchingAreRepeatable() started.
+◇ Test oppositeMagnetsDoNotOverlapWhenPanelNearlyFillsWorkspace() started.
+◇ Test rk4MatchesIndependentDOP853AndConverges() started.
+◇ Test sampledContoursUseTheObjectiveAndRejectInvalidDomains() started.
+◇ Test roundedSolverConvergesAndHandlesShapeExtremes() started.
+◇ Test preferencesRoundTripPositionAndDimensions() started.
+◇ Test defaultSizeRestorationKeepsPositionWhenPossible() started.
+◇ Test ellisSignedRegionAndWindingSymmetries() started.
+◇ Test presetRepresentationsAndAppearanceLimits() started.
+◇ Test analyticSurfaceNormalsAreOrthogonalToFiniteDifferenceTangents() started.
+◇ Test dragUsesInitialFrameAndTotalTranslation() started.
+◇ Test torusMetricAndAccelerationMatchGeometry() started.
+◇ Test lorenzDerivativeAndEquilibria() started.
+◇ Test particleAndTrailAppearanceValidateScreenPointRanges() started.
+◇ Test followSelectionAndReducedMotionReturnImmediately() started.
+◇ Test rk4GeodesicsConvergeWhenTimestepIsHalved() started.
+◇ Test optimizationMethodsConvergeOnQuadraticAndRepeatExactly() started.
+◇ Test case passing 1 argument edges → Edges(rawValue: 2) to resizeKeepsOppositeEdgesFixed(edges:) started.
+◇ Test case passing 1 argument edges → Edges(rawValue: 4) to resizeKeepsOppositeEdgesFixed(edges:) started.
+◇ Test case passing 1 argument edges → Edges(rawValue: 1) to resizeKeepsOppositeEdgesFixed(edges:) started.
+◇ Test case passing 1 argument edges → Edges(rawValue: 8) to resizeKeepsOppositeEdgesFixed(edges:) started.
+◇ Test roundedReturnUsesAnEllipticalSectionWithASmoothApproach() started.
+◇ Test vectorPlaybackMatchesManualStepsAcrossPauseAndCatchUp(preset:method:) started.
+◇ Test gridHandlesExtremeFiniteBoundsAndExactEndpoints() started.
+◇ Test case passing 1 argument edges → Edges(rawValue: 5) to resizeKeepsOppositeEdgesFixed(edges:) started.
+◇ Test benchmarkCLIRejectsSilentNoOutputAndUnknownOptions() started.
+◇ Test case passing 1 argument edges → Edges(rawValue: 6) to resizeKeepsOppositeEdgesFixed(edges:) started.
+◇ Test case passing 1 argument edges → Edges(rawValue: 9) to resizeKeepsOppositeEdgesFixed(edges:) started.
+◇ Test escapedBallsRetireIndependentlyAndRestartRestoresThem() started.
+◇ Test parameterValidationAndStableReference() started.
+◇ Test nonlinearFieldRemainsFiniteAndSafetyStopsRetainValidState() started.
+◇ Test case passing 1 argument edges → Edges(rawValue: 10) to resizeKeepsOppositeEdgesFixed(edges:) started.
+◇ Test meshBoundsSeamsAndParameterValidation() started.
+◇ Test ellisInputsValidateWithoutClampingLaunches() started.
+◇ Test supportedParameterCornersRemainFinite() started.
+◇ Test repeatedDragStartsAtDisplayedFrameAndFollowsPointerDirection() started.
+◇ Test continuousModeStartsWithAnExactRowAndRestoresItAfterRecycling() started.
+◇ Test safeguardedNewtonHandlesNonconvexAndIllConditionedObjectives() started.
+◇ Test continuousLaunchesAreIndependentOfRenderCadence() started.
+◇ Test integrationRestartBatchingAndRingHistoryAreDeterministic() started.
+◇ Test curvatureRetainsSmallNegativeEigenvalue() started.
+◇ Test geodesicPauseFreezesTrailAgeAndStepAgesExactlyOnce() started.
+◇ Test extendedGeodesicsStayFiniteOnSurfaceWithMeasuredDrift() started.
+◇ Test cameraLimitsAndSimulationIndependence() started.
+◇ Test magneticAttractionIsContinuousAndMonotonic() started.
+◇ Test optimizationPlaybackPreservesDefaultTraceAndScalesDuration() started.
+◇ Test linearFieldsMatchAnalyticSolutionsAndEquilibria() started.
+◇ Test dragClampsAtEveryBoundary() started.
+◇ Test clockBoundsCatchupAndValidatesSpeed() started.
+◇ Test restoredFunnelMatchesAcceptedSurfaceAndItsInducedMetric() started.
+◇ Test roundedReturnSurfaceHasConsistentDerivativesAndJoinedSheets() started.
+◇ Test ellisRadialGeodesicRestartAndPlaybackContinuesBeyondMesh() started.
+◇ Test interpolatedMarkerKeepsAcceptedHistoryUntilArrival() started.
+◇ Test widerReturnHasRoomForARoundedTurn() started.
+◇ Test ellisAccelerationAndUnitLaunchMatchMetric() started.
+◇ Test roundedRowRequiresClearanceFromPositiveReturnEdge() started.
+◇ Test clockIsRefreshIndependentAndPauseDoesNotAccumulate() started.
+◇ Test returnBlendHasContinuousGradientAndCurvature() started.
+◇ Test roundedReturnGeodesicsTraverseTheEdgeWithoutBounceOrReseed() started.
+◇ Test resizeHonorsLimitsAndWorkspace(edges:) started.
+◇ Test ellisCrossingReturningAndNearCriticalBehavior() started.
+◇ Test changingOneStartingPointChangesTheOutcomeWithoutChangingHeading() started.
+◇ Test fasterWormholePlaybackKeepsFixedStepsAndCatchUpBound() started.
+◇ Test clockAccountsForDroppedTimeAndPreservesFractionalPhase() started.
+◇ Test staggeredRoundedLaunchFallsBackAtReturnEdge(roundedReturnEdge:) started.
+◇ Test stableDynamicsConvergeWithoutRecoveryOrForcedMotion() started.
+◇ Test launchIsNormalizedInTheMetricAtEveryPosition() started.
+◇ Test nearbyInnerEquatorIsNotArtificiallyLockedAndFloatTrailStaysOnSurface() started.
+ELLIS_CONVERGENCE nearCritical t=24 errors 5.60706578847053e-06 3.5114723140705823e-07 2.196951734604835e-08 ratios 15.967848489087718 15.98338397134696
+✔ Test invalidFrameRecoversToFiniteDefault() passed after 0.271 seconds.
+GEODESIC_EQUATOR v=0.0 time=100s maximum world error=2.6912118663032877e-12
+GEODESIC_EQUATOR v=3.141592653589793 time=100s maximum world error=6.59731638189932e-12
+GEODESIC_CONVERGENCE time=12s errors h=.1,.05,.025: 9.047971280234082e-05, 4.718958953247797e-06, 2.671304946316368e-07; ratios 19.173659635261007, 17.665369727836836
+✔ Test resizeKeepsOppositeEdgesFixed(edges:) with 8 test cases passed after 0.585 seconds.
+◇ Test case passing 2 arguments preset → .oscillator, method → .euler to vectorPlaybackMatchesManualStepsAcrossPauseAndCatchUp(preset:method:) started.
+◇ Test case passing 2 arguments preset → .oscillator, method → .rk4 to vectorPlaybackMatchesManualStepsAcrossPauseAndCatchUp(preset:method:) started.
+◇ Test case passing 2 arguments preset → .spiral, method → .euler to vectorPlaybackMatchesManualStepsAcrossPauseAndCatchUp(preset:method:) started.
+◇ Test case passing 2 arguments preset → .spiral, method → .rk4 to vectorPlaybackMatchesManualStepsAcrossPauseAndCatchUp(preset:method:) started.
+◇ Test case passing 2 arguments preset → .saddle, method → .euler to vectorPlaybackMatchesManualStepsAcrossPauseAndCatchUp(preset:method:) started.
+◇ Test case passing 2 arguments preset → .saddle, method → .rk4 to vectorPlaybackMatchesManualStepsAcrossPauseAndCatchUp(preset:method:) started.
+◇ Test case passing 2 arguments preset → .vanDerPol, method → .euler to vectorPlaybackMatchesManualStepsAcrossPauseAndCatchUp(preset:method:) started.
+◇ Test case passing 2 arguments preset → .vanDerPol, method → .rk4 to vectorPlaybackMatchesManualStepsAcrossPauseAndCatchUp(preset:method:) started.
+✔ Test fadeZeroDurationInvalidInputsAndHistoryLimits() passed after 0.588 seconds.
+✔ Test validationRejectsEveryNonFiniteModelComponentAndCountBoundary() passed after 0.659 seconds.
+✔ Test fadeDrawRangeNeverOmitsANonzeroEndpoint() passed after 0.671 seconds.
+✔ Test objectiveDerivativesMatchIndependentCentralDifferences() passed after 0.700 seconds.
+✔ Test lineSearchDiagnosticsReconstructAcceptedSteps() passed after 0.803 seconds.
+ELLIS_DRIFT crossing a=1 duration=1000s dt=0.004166666666666667 max_energy=8.379963389870682e-13 max_abs_J=1.8810508706224027e-12
+ROUNDED_CONVERGENCE coarse=5.783188875885983e-08 fine=7.551351991895408e-10
+FUNNEL_COMPARISON s=80 balls=13 through=5 deflected=8
+✔ Test safeguardsDoNotCallASaddleAMinimumAndLimitsStayBounded() passed after 1.225 seconds.
+✔ Test invalidGeodesicInputsAreRejected() passed after 1.225 seconds.
+✔ Test torusSamplesSatisfyImplicitSurfaceAndPeriodicSeams() passed after 1.430 seconds.
+◇ Test case passing 1 argument edges → Edges(rawValue: 1) to resizeHonorsLimitsAndWorkspace(edges:) started.
+◇ Test case passing 1 argument edges → Edges(rawValue: 2) to resizeHonorsLimitsAndWorkspace(edges:) started.
+◇ Test case passing 1 argument edges → Edges(rawValue: 4) to resizeHonorsLimitsAndWorkspace(edges:) started.
+◇ Test case passing 1 argument edges → Edges(rawValue: 8) to resizeHonorsLimitsAndWorkspace(edges:) started.
+◇ Test case passing 1 argument edges → Edges(rawValue: 5) to resizeHonorsLimitsAndWorkspace(edges:) started.
+◇ Test case passing 1 argument edges → Edges(rawValue: 6) to resizeHonorsLimitsAndWorkspace(edges:) started.
+◇ Test case passing 1 argument edges → Edges(rawValue: 9) to resizeHonorsLimitsAndWorkspace(edges:) started.
+◇ Test case passing 1 argument edges → Edges(rawValue: 10) to resizeHonorsLimitsAndWorkspace(edges:) started.
+ELLIS_BEHAVIOR crossing min_l=-12.000893575007337 residence_abs_l_lt_a=4.912500000000041 angular_travel=2.0640368673986567 final_l=-12.000893575007337
+ELLIS_BEHAVIOR deflection min_l=1.9595918432307065 residence_abs_l_lt_a=1.1374999999999973 angular_travel=3.142362240842199 final_l=12.001022467474003
+ROUNDED_EDGE s=60 maximum_constraint_or_energy_error=2.4065744290208987e-10
+ELLIS_BEHAVIOR nearCritical min_l=0.02828497840898069 residence_abs_l_lt_a=20.712499999999146 angular_travel=10.876999093242166 final_l=12.001147728218031
+ELLIS_DRIFT deflection a=1 duration=1000s dt=0.004166666666666667 max_energy=8.766321002440236e-13 max_abs_J=6.770140004164205e-13
+◇ Test case passing 1 argument roundedReturnEdge → false to staggeredRoundedLaunchFallsBackAtReturnEdge(roundedReturnEdge:) started.
+◇ Test case passing 1 argument roundedReturnEdge → true to staggeredRoundedLaunchFallsBackAtReturnEdge(roundedReturnEdge:) started.
+✔ Test packedRibbonFramesAreFiniteAndKeepPrecision() passed after 1.649 seconds.
+✔ Test transportedRibbonFramesHandlePolesReversalsAndInvalidTangents() passed after 1.649 seconds.
+✔ Test wormholeHasOpenThroatFixedRimAndContinuousFlatLimit() passed after 1.649 seconds.
+✔ Test preferencesMigrateExistingPositionAndDefaultMissingDimensions() passed after 1.649 seconds.
+✔ Test ellisDisplayInterpolationAndFollowStayContinuousAcrossThroatAndSeam() passed after 1.649 seconds.
+✔ Test fadeDelayDurationAndSmoothBoundaries() passed after 1.649 seconds.
+✔ Test variableFixedStepClockKeepsCadencePauseAndCatchUpBound() passed after 1.649 seconds.
+✔ Test magneticAttractionIsSymmetricForAllEdges() passed after 1.649 seconds.
+✔ Test equilibriumIsInvariantAndZAxisMatchesAnalyticDecay() passed after 1.649 seconds.
+✔ Test ellisEmbeddingInducesMetricAndIsSmoothAtThroat() passed after 1.649 seconds.
+✔ Test packedTransportStaysStableAlongLorenzTrajectory() passed after 1.649 seconds.
+✔ Test oscillatorIntegratorsShowExpectedConvergenceOrder() passed after 1.649 seconds.
+✔ Test roundedSolverRetainsStateAfterRejectedStep() passed after 1.649 seconds.
+✔ Test ellisNearCriticalRK4ConvergesAndDoesNotCrossSpuriously() passed after 1.649 seconds.
+✔ Test resizeFollowsPointerWithoutAccumulatingDeltas() passed after 1.649 seconds.
+✔ Test geodesicClockIsIndependentOfDisplayRefresh() passed after 1.650 seconds.
+✔ Test periodicWrappingAndSeamsRemainGeometricallyContinuous() passed after 1.649 seconds.
+✔ Test coordinateGridIsBoundedAndContainsAxesAndTicks() passed after 1.649 seconds.
+✔ Test playbackMultiplierChangesRateWithoutRestartOrLargerSteps() passed after 1.649 seconds.
+✔ Test followWaitsAndReturnsWithoutLosingUserIntent() passed after 1.649 seconds.
+✔ Test clampingFitsSmallerWorkspaceAndIsIdempotent() passed after 1.649 seconds.
+✔ Test roundedMeshStoresStableGridAnglesAtTheReturnTangent() passed after 1.650 seconds.
+✔ Test pauseFreezesSimulationAgeAndSingleStepAdvancesIt() passed after 1.650 seconds.
+✔ Test continuousLaunchPoolPreservesParticlesThatRemainOnSurface() passed after 1.649 seconds.
+✔ Test parallelStartsHaveSameHeadingAndUnitSurfaceSpeed() passed after 1.649 seconds.
+✔ Test oppositeMagnetsDoNotOverlapWhenPanelNearlyFillsWorkspace() passed after 1.649 seconds.
+✔ Test seededResetAndBatchingAreRepeatable() passed after 1.650 seconds.
+✔ Test equatorialGeodesicsTraceActualCirclesOverMultipleLaps() passed after 1.650 seconds.
+✔ Test roundedMeshWeldsOneEdgeAndKeepsFiniteSurfaceSamples() passed after 1.650 seconds.
+✔ Test preferencesRoundTripPositionAndDimensions() passed after 1.649 seconds.
+✔ Test rk4MatchesIndependentDOP853AndConverges() passed after 1.650 seconds.
+✔ Test defaultSizeRestorationKeepsPositionWhenPossible() passed after 1.650 seconds.
+✔ Test meridiansAndSupportedRadiusCornersStayFinite() passed after 1.650 seconds.
+✔ Test sampledContoursUseTheObjectiveAndRejectInvalidDomains() passed after 1.650 seconds.
+✔ Test presetRepresentationsAndAppearanceLimits() passed after 1.650 seconds.
+✔ Test analyticSurfaceNormalsAreOrthogonalToFiniteDifferenceTangents() passed after 1.650 seconds.
+✔ Test dragUsesInitialFrameAndTotalTranslation() passed after 1.650 seconds.
+✔ Test torusMetricAndAccelerationMatchGeometry() passed after 1.650 seconds.
+✔ Test lorenzDerivativeAndEquilibria() passed after 1.650 seconds.
+✔ Test particleAndTrailAppearanceValidateScreenPointRanges() passed after 1.650 seconds.
+✔ Test followSelectionAndReducedMotionReturnImmediately() passed after 1.650 seconds.
+✔ Test rk4GeodesicsConvergeWhenTimestepIsHalved() passed after 1.650 seconds.
+✔ Test optimizationMethodsConvergeOnQuadraticAndRepeatExactly() passed after 1.650 seconds.
+✔ Test roundedReturnUsesAnEllipticalSectionWithASmoothApproach() passed after 1.649 seconds.
+✔ Test vectorPlaybackMatchesManualStepsAcrossPauseAndCatchUp(preset:method:) with 8 test cases passed after 1.649 seconds.
+✔ Test gridHandlesExtremeFiniteBoundsAndExactEndpoints() passed after 1.649 seconds.
+✔ Test benchmarkCLIRejectsSilentNoOutputAndUnknownOptions() passed after 1.649 seconds.
+✔ Test ellisSignedRegionAndWindingSymmetries() passed after 1.650 seconds.
+✔ Test parameterValidationAndStableReference() passed after 1.649 seconds.
+✔ Test escapedBallsRetireIndependentlyAndRestartRestoresThem() passed after 1.649 seconds.
+✔ Test ellisInputsValidateWithoutClampingLaunches() passed after 1.649 seconds.
+✔ Test meshBoundsSeamsAndParameterValidation() passed after 1.649 seconds.
+✔ Test supportedParameterCornersRemainFinite() passed after 1.649 seconds.
+✔ Test repeatedDragStartsAtDisplayedFrameAndFollowsPointerDirection() passed after 1.649 seconds.
+✔ Test nonlinearFieldRemainsFiniteAndSafetyStopsRetainValidState() passed after 1.650 seconds.
+✔ Test safeguardedNewtonHandlesNonconvexAndIllConditionedObjectives() passed after 1.649 seconds.
+✔ Test continuousLaunchesRecycleOnlyEscapedSlotsAndRepeatTheSeed() passed after 1.651 seconds.
+✔ Test integrationRestartBatchingAndRingHistoryAreDeterministic() passed after 1.649 seconds.
+✔ Test curvatureRetainsSmallNegativeEigenvalue() passed after 1.649 seconds.
+✔ Test geodesicPauseFreezesTrailAgeAndStepAgesExactlyOnce() passed after 1.649 seconds.
+✔ Test comparisonProducesCrossingsAndDeflectionsThenRetiresEscapedTracks() passed after 1.651 seconds.
+✔ Test cameraLimitsAndSimulationIndependence() passed after 1.649 seconds.
+✔ Test magneticAttractionIsContinuousAndMonotonic() passed after 1.649 seconds.
+✔ Test optimizationPlaybackPreservesDefaultTraceAndScalesDuration() passed after 1.649 seconds.
+✔ Test linearFieldsMatchAnalyticSolutionsAndEquilibria() passed after 1.649 seconds.
+✔ Test dragClampsAtEveryBoundary() passed after 1.649 seconds.
+✔ Test clockBoundsCatchupAndValidatesSpeed() passed after 1.649 seconds.
+✔ Test restoredFunnelMatchesAcceptedSurfaceAndItsInducedMetric() passed after 1.649 seconds.
+✔ Test roundedReturnSurfaceHasConsistentDerivativesAndJoinedSheets() passed after 1.649 seconds.
+✔ Test ellisRadialGeodesicRestartAndPlaybackContinuesBeyondMesh() passed after 1.649 seconds.
+✔ Test interpolatedMarkerKeepsAcceptedHistoryUntilArrival() passed after 1.649 seconds.
+✔ Test widerReturnHasRoomForARoundedTurn() passed after 1.649 seconds.
+✔ Test ellisAccelerationAndUnitLaunchMatchMetric() passed after 1.649 seconds.
+✔ Test roundedRowRequiresClearanceFromPositiveReturnEdge() passed after 1.649 seconds.
+✔ Test clockIsRefreshIndependentAndPauseDoesNotAccumulate() passed after 1.649 seconds.
+✔ Test returnBlendHasContinuousGradientAndCurvature() passed after 1.649 seconds.
+✔ Test continuousLaunchesAreIndependentOfRenderCadence() passed after 1.650 seconds.
+✔ Test resizeHonorsLimitsAndWorkspace(edges:) with 8 test cases passed after 1.647 seconds.
+✔ Test ellisCrossingReturningAndNearCriticalBehavior() passed after 1.648 seconds.
+✔ Test changingOneStartingPointChangesTheOutcomeWithoutChangingHeading() passed after 1.648 seconds.
+✔ Test fasterWormholePlaybackKeepsFixedStepsAndCatchUpBound() passed after 1.648 seconds.
+✔ Test clockAccountsForDroppedTimeAndPreservesFractionalPhase() passed after 1.648 seconds.
+✔ Test staggeredRoundedLaunchFallsBackAtReturnEdge(roundedReturnEdge:) with 2 test cases passed after 1.648 seconds.
+✔ Test roundedReturnGeodesicsTraverseTheEdgeWithoutBounceOrReseed() passed after 1.649 seconds.
+✔ Test launchIsNormalizedInTheMetricAtEveryPosition() passed after 1.648 seconds.
+✔ Test nearbyInnerEquatorIsNotArtificiallyLockedAndFloatTrailStaysOnSurface() passed after 1.648 seconds.
+✔ Test gpuRibbonFramesPreserveMathRenderAndFreezeWhenPaused() passed after 1.652 seconds.
+✔ Test followCameraRespectsPausedStepRestartAndInvalidTargets() passed after 1.653 seconds.
+✔ Test cameraCanFocusATargetWithoutChangingExistingZoomLimits() passed after 1.653 seconds.
+✔ Test gpuStableDynamicsSettleWithoutRestarting() passed after 1.653 seconds.
+✔ Test gpuMatchesCPUReferenceAndResets() passed after 1.653 seconds.
+✔ Test followCameraTracksEveryStepWithoutRotatingOrZooming() passed after 1.653 seconds.
+✔ Test surfaceRendererDrawsBothPresetsAndReusesUnchangedMeshes() passed after 1.653 seconds.
+✔ Test surfaceCameraProjectionMatchesExistingLorenzConvention() passed after 1.653 seconds.
+✔ Test gpuRecoversFromNonFiniteInputWithoutConnectingOldTrail() passed after 1.653 seconds.
+✔ Test geodesicOverlayPreservesSurfaceDepthAndFrozenHistory() passed after 1.653 seconds.
+✔ Test cameraProjectionPreservesAxesDepthAndAspect() passed after 1.653 seconds.
+✔ Test gpuRingContentsAndPresetTransitions() passed after 1.653 seconds.
+✔ Test ellisRendererModesReuseGeometryAndDrawActualTrajectories() passed after 1.653 seconds.
+✔ Test inspectedTrailFollowsRingOrderAndParameterClear() passed after 1.656 seconds.
+GEODESIC_DRIFT R=6.0 r=2.0 speed=4.0 duration=1000s dt=0.004166666666666667 max relative speed=8.447242905162966e-12 momentum=6.36612984550311e-12 constraint=7.993605777301127e-15
+✔ Test stableDynamicsConvergeWithoutRecoveryOrForcedMotion() passed after 1.796 seconds.
+✔ Test roundedSolverConvergesAndHandlesShapeExtremes() passed after 2.050 seconds.
+ELLIS_DRIFT nearCritical a=1 duration=1000s dt=0.004166666666666667 max_energy=1.3085088568232095e-12 max_abs_J=1.616484723854228e-12
+✔ Test ellisConservationOverExtendedTrajectories() passed after 2.093 seconds.
+GEODESIC_DRIFT R=4.0 r=3.0 speed=8.0 duration=1000s dt=0.004166666666666667 max relative speed=3.1652036547313855e-10 momentum=3.989548691407663e-10 constraint=1.0658141036401503e-14
+✔ Test extendedGeodesicsStayFiniteOnSurfaceWithMeasuredDrift() passed after 2.268 seconds.
+✔ Test roundedDefaultBeamRemainsStableAcrossReturnPasses() passed after 3.013 seconds.
+✔ Test continuousModeStartsWithAnExactRowAndRestoresItAfterRecycling() passed after 5.841 seconds.
+✔ Test fullContinuousPoolRepeatsAcrossSeedsShapesAndRestarts() passed after 14.857 seconds.
+✔ Test run with 117 tests in 0 suites passed after 14.858 seconds.

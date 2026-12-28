@@ -67,7 +67,11 @@ and a scrolled inspector in baseline/compact screenshot review. Current styling 
 until actual GPU screenshots and user visual review; source code does not establish approval.
 
 
-## M3.2 spatial wormhole study
+## Mathematical presentation
+
+Keep equations legible and numeric columns aligned. Preserve canvas space as controls collapse. Distinguish interpolated motion from accepted steps and keep diagnostics tied to real records. Reduce Motion affects interface transitions only. For the active funnel review the rounded +X grid and marker visibility during follow.
+
+## M3.2 Ellis reference styling (historical)
 
 Use the existing cool surface material/parameter curves and warm geodesic/particle hierarchy.
 The Ellis throat is one smooth shared row between two regions, not two disconnected funnels.

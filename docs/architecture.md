@@ -24,7 +24,10 @@ Versioned JSON documents, e.g. `{ "schemaVersion": 1, "scene": { "kind": "attrac
 ## Expression support (later)
 Tokenizer → parser → typed AST → validation (allowlisted operators/functions, bounded complexity, no loops or side effects) → evaluation or constrained codegen. Surface syntax and numerical errors. Do not compile arbitrary untrusted user source into unrestricted shaders.
 
-## Optimization Lab (later)
+## Optimization Lab
+
+M4.2 design target — WorkspaceCore owns accepted iterations and stopping criteria. The UI controls pacing and visual interpolation only. Single-step consumes one real iteration. Future M5 documents store validated scene configuration and M7 offline playback samples presentation time independently of display refresh.
+
 Model objective f:R^n→R, optional constraints and derivatives; solver interface consumes model/start/config and produces step records (iterate, objective, gradient norm, status). Visualizer maps records to contours, surfaces, vectors, and overlays. For n>2 use explicit 2D slices or projections and label them as such. Start with Rosenbrock + gradient descent + Newton; validate on known convex quadratics too.
 
 ## Performance strategy
@@ -151,7 +154,7 @@ Depth testing remains active: following centers the particle but does not expose
 the torus. Camera collision avoidance/automatic normal-based rotation are not implemented.
 
 
-## M3.2 Ellis spatial geodesics
+## M3.2 Ellis spatial geodesics (historical reference)
 
 `WorkspaceCore/EllisWormhole.swift` is a separate concrete Double metric/embedding/RK4 solver
 and bounded playback, preserving the Torus equations. l is signed/unwrapped; φ alone is periodic.

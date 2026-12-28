@@ -6,6 +6,8 @@ confirmation on 2026-11-02. M3.1 Torus Geodesics and M3.2 Wormhole Geodesics are
 and await user approval of their animations. The Library, Optimization Lab and Vector Fields
 are on `main` and have outstanding desktop review. [Project status](docs/PROJECT_STATUS.md)
 
+[Roadmap v2.0](docs/roadmap.md) covers exploration, creative tools and publishing. Follow its execution order across milestones.
+
 ## Development audit and workflow
 
 See [confirmed project status](docs/PROJECT_STATUS.md), [reproducible development workflow](docs/DEVELOPMENT_WORKFLOW.md), and [2026-11-13 evidence/screenshots](docs/evidence/audit-2026-11-13/README.md). Run `TMPDIR=/private/tmp/ ./scripts/verify.sh check` for sequential tests, release packaging and signature verification. Full Xcode/UI and GPU device checks have separate prerequisites; see the workflow before interpreting a pass.

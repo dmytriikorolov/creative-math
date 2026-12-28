@@ -5,7 +5,7 @@
 - Work on one milestone and one small vertical slice. State intended files, acceptance checks and risks before editing. Preserve unrelated user changes and existing functionality; inspect conventions first.
 - Update `docs/STATUS.md` after meaningful work; keep detailed commands/results/screenshots in `docs/evidence/<run>/`. Distinguish historical acceptance, source inspection and fresh execution.
 - M0–M2 were user-accepted on 2026-11-02. M3.1 Torus and M3.2 Wormhole are implemented but still need user review of actual animation. Active Wormhole is open-funnel comparison with optional rounded +X return; Ellis reference code also exists. Preserve Lorenz, Torus and static surfaces.
-- Keep M0–M8 numbering. UX-01, M4.1 and deferred M3.3 need their own bounded scope; do not implement them as cleanup. Scene persistence, undo/redo, export, timeline and expression editing are deferred.
+- Follow docs/roadmap.md v2.0 for M0–M8 names, scope and priority. Check the latest handoff before selecting one slice. UX-01 is the M5.2 foundation. Keep future features out of cleanup.
 
 ## Architecture and conventions
 - Native macOS 14+, Swift 6, SwiftUI/Observation, AppKit/MTKView and Metal Shading Language. No external Swift packages. Prefer existing dependencies; no C++ without measured need and user approval.

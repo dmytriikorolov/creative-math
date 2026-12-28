@@ -4,7 +4,7 @@ A native macOS creative mathematics workstation, combining generative art with m
 
 ## Users and jobs
 - Curious creator: explore curated scenes, tune parameters, save variations, export art.
-- Mathematics student: investigate dynamical systems and, later, continuous/nonlinear optimization with trajectories, gradients, contours, and algorithm steps.
+- Mathematics student: investigate dynamical systems and continuous/nonlinear optimization with trajectories, gradients, contours, and algorithm steps.
 - Advanced user: enter mathematical expressions, compare solvers, animate parameters (later milestones).
 
 ## UX commitments
@@ -17,7 +17,7 @@ A native macOS creative mathematics workstation, combining generative art with m
 Full MATLAB/Mathematica competitor, general node graph, arbitrary shader execution, 4D geometry editor, online accounts, social feed, cross-platform support, broad simulation catalogue.
 
 ## Initial hero scene
-A polished Lorenz attractor using genuine numerical integration and GPU-side visual representation. First optimization scene (later): Rosenbrock surface/contours with gradient descent and Newton, independent solver traces.
+A polished Lorenz attractor using genuine numerical integration and GPU-side visual representation. Optimization Lab includes Rosenbrock contours with gradient descent and Newton, independent solver traces.
 
 
 ## Accepted surface studies — M2
@@ -38,11 +38,8 @@ camera and native inspector. M3.1 remains independent of the subsequent Ellis wo
 M3.1 remains subject to user review of the actual animation.
 
 
-## Active slice — M3.2 Ellis Wormhole Geodesics
+## Current studies and future direction
 
-Study unit-speed spatial geodesics on two smoothly connected regions using the Ellis metric
-and its Euclidean equatorial embedding. Crossing, returning and near-critical launches expose
-the angular-momentum threshold. Surface, Wireframe and Trajectories are views of this same
-mathematical system. This is not a photon, lensing or full spacetime simulation. Native camera,
-follow, transport and floating inspectors stay consistent with M3.1. Both new motion slices
-await actual local animation review; M3.3 vector fields and later work remain unstarted.
+M3.2 compares open-funnel trajectories with optional rounded +X return. Ellis remains a reference. Vector Fields, Library and Optimization Lab are implemented and await further review.
+
+[Roadmap v2.0](roadmap.md) guides how people explore mathematics, understand it, create art and publish it. Preserve mathematical integrity through validated results, visual beauty through careful composition, intuitive exploration through direct manipulation, independent playback through separate presentation timing and creative freedom through saving, animation and export.
